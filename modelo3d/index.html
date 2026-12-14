@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de Datos UNS 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe0ee; font: 14px/1.4 system-ui, sans-serif; }
+  canvas { display: block; }
+  #panel { position: fixed; left: 8px; bottom: 8px; right: 8px; max-width: 560px; display: flex; flex-wrap: wrap;
+           gap: 8px; align-items: center; padding: 8px 10px; background: rgba(17,24,39,.85); color: #fff; border-radius: 8px; }
+  button { font: inherit; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: #e5e7eb; color: #111827; cursor: pointer; }
+  label { display: flex; align-items: center; gap: 6px; }
+  h1 { position: fixed; left: 8px; top: 8px; right: 8px; margin: 0; font-size: 16px; color: #111827; pointer-events: none; }
+  #aviso { color: #fecaca; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<h1>Centro de Datos UNS · Campus 2</h1>
+<div id="panel">
+  <button id="iso">Isométrica</button>
+  <button id="planta">Planta</button>
+  <label>Corte de muros <input id="corte" type="range" min="0.5" max="3.8" step="0.1" value="1.6"></label>
+  <label><input id="rotulos" type="checkbox" checked> Nombres</label>
+  <span id="aviso" role="status"></span>
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { crearArquitectura } from './js/escena.js';
+
+  const $ = (id) => document.getElementById(id);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  const escena = new THREE.Scene();
+  escena.background = new THREE.Color(0xcfe0ee);
+  escena.add(new THREE.HemisphereLight(0xffffff, 0x8a7f6a, 1.8));
+  const sol = new THREE.DirectionalLight(0xffffff, 1.4);
+  sol.position.set(12, 30, 18);
+  escena.add(sol);
+
+  const arq = crearArquitectura();
+  escena.add(arq.grupo);
+
+  const camara = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
+  const orbita = new OrbitControls(camara, renderer.domElement);
+  orbita.maxPolarAngle = Math.PI / 2 - 0.05;
+  orbita.minDistance = 4;
+  orbita.maxDistance = 140;
+
+  // La huella (≈33 × 35 m) debe caber también en pantallas verticales.
+  function encuadrar(vista) {
+    const factor = Math.max(1, 1 / camara.aspect);
+    orbita.target.set(-1.5, 0, 2.5); // centro de la envolvente
+    const dir = vista === 'planta' ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(0.35, 0.8, 0.75).normalize();
+    camara.position.copy(orbita.target).addScaledVector(dir, 56 * factor);
+    orbita.update();
+  }
+  function ajustar() {
+    camara.aspect = innerWidth / innerHeight;
+    camara.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  addEventListener('resize', ajustar);
+  ajustar();
+
+  $('iso').onclick = () => encuadrar('iso');
+  $('planta').onclick = () => encuadrar('planta');
+  const cortar = () => { arq.corte.constant = Number($('corte').value); };
+  $('corte').oninput = cortar;
+  $('rotulos').onchange = () => { arq.rotulos.visible = $('rotulos').checked; };
+  cortar();
+  encuadrar(location.hash === '#planta' ? 'planta' : 'iso');
+
+  renderer.setAnimationLoop(() => renderer.render(escena, camara));
+</script>
+</body>
+</html>

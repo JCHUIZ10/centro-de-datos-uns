@@ -2,6 +2,7 @@
 import {
   LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS,
 } from '../js/config.js';
+import { tramosDeMuro } from '../js/muros.js';
 
 const EPS = 0.006; // tolerancia por el redondeo de medidas (6 mm)
 let errores = 0;
@@ -106,6 +107,12 @@ for (const d of PUERTAS) {
       exigir(distBorde(jamba, local(id).planta) <= EPS, `${d.id}: no está en el muro de ${id}`);
     }
   }
+}
+
+// 6. Muros: ningún tramo macizo atraviesa un vano
+const muros = tramosDeMuro(LOCALES, PUERTAS);
+for (const d of PUERTAS) {
+  exigir(!muros.some(({ a, b }) => distPuntoSegmento(d.pos, [a, b]) < d.ancho / 2 - 0.05), `${d.id}: vano tapiado`);
 }
 
 console.log(`${revisados} comprobaciones, ${errores} errores`);

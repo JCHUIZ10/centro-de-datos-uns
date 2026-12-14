@@ -14,6 +14,16 @@ Modelo 3D esquemático del Centro de Datos propuesto para la Universidad Naciona
 
 Los cambios van en este orden: planos o decisión del equipo → DD-01 → `modelo3d/js/config.js` → escena. Cada valor de `config.js` indica su origen: `[Plano]`, `INC-xx` o `DEC-xx`.
 
+## Abrir el modelo
+
+Desde la raíz del proyecto (requiere conexión a Internet para cargar Three.js):
+
+```
+python -m http.server 8123 --bind 127.0.0.1 --directory modelo3d
+```
+
+Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funciona. Arrastrar gira la vista, la rueda acerca y el botón derecho desplaza.
+
 ## Validar la geometría
 
 ```
