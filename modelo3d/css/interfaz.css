@@ -7,7 +7,7 @@ summary { cursor: pointer; min-height: 28px; }
 details div { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 details label { min-height: 30px; }
 #carga { flex: 1 1 100%; }
-#ficha { position: fixed; left: 8px; top: 34px; width: min(340px, calc(100vw - 16px)); max-height: 62vh; overflow: auto; box-sizing: border-box;
+#ficha { position: fixed; left: 8px; top: 70px; width: min(340px, calc(100vw - 16px)); max-height: 62vh; overflow: auto; box-sizing: border-box;
          padding: 10px 12px; background: #fff; color: #111827; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.3); z-index: 2; }
 #ficha h2 { margin: 0 0 6px; font-size: 16px; }
 #ficha p { margin: 4px 0; }
@@ -27,7 +27,7 @@ h1 { position: fixed; left: 8px; top: 8px; right: 8px; margin: 0; font-size: 16p
 #anuncio small { display: block; font-size: 15px; color: #fde68a; }
 #anuncio.ver { animation: anuncio 2.8s ease forwards; }
 @keyframes anuncio { 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
-#ayudas { position: fixed; left: 8px; top: 62px; width: min(250px, calc(100vw - 200px)); min-width: 160px; max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+#ayudas { position: fixed; left: 8px; top: 92px; width: min(250px, calc(100vw - 200px)); min-width: 160px; max-height: calc(100vh - 236px); overflow: auto; display: flex; flex-direction: column; gap: 6px; }
 #ayudas div { position: relative; flex: none; padding: 6px 34px 6px 10px; background: rgba(255,255,255,.95); color: #111827; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,.25); font-size: 13px; }
 #ayudas b { display: block; }
 #ayudas button { position: absolute; top: 3px; right: 3px; min-height: 28px; width: 28px; padding: 0; }
@@ -62,3 +62,11 @@ body > #capas div { flex-direction: column; align-items: flex-start; }
 /* Joystick táctil */
 #joystick { position: fixed; left: 16px; bottom: 16px; width: 120px; height: 120px; border-radius: 50%; background: rgba(17,24,39,.45); border: 2px solid rgba(255,255,255,.6); touch-action: none; user-select: none; }
 #joystick div { position: absolute; left: 35px; top: 35px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.9); pointer-events: none; }
+
+/* Inspección: mapa ampliado, retícula y pista */
+#mapa { cursor: zoom-in; }
+#mapa.grande { top: 50%; left: 50%; right: auto; width: min(92vw, 88vh); transform: translate(-50%, -50%); z-index: 5; cursor: zoom-out; }
+#reticula { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -5px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
+#pista { position: fixed; transform: translateX(-50%); padding: 3px 8px; background: rgba(17,24,39,.9); color: #fff; border-radius: 6px; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.lista { list-style: none; margin: 6px 0; padding: 0; }
+.lista li { padding: 2px 0; }

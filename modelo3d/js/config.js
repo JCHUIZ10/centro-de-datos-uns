@@ -165,6 +165,27 @@ const equiposAla = (letra, m) => [ // m = 1 (ala A) o -1 (ala B, espejo)
 ];
 export const ALAS = { ALA_A: equiposAla('A', 1), ALA_B: equiposAla('B', -1) };
 
+// ---------- Puntos de interés de la inspección (DEC-17) ----------
+// pos en planta, z sobre la losa; local: id de LOCALES (null = exterior); ref: IDs de DD-01.
+export const PUNTOS = [
+  { id: 'ats', nombre: 'Transferencia automática (ATS)', local: 'ALA_A', pos: [-9.80, -1.70], z: 1.85, ref: ['DEC-10'],
+    texto: 'La red pública y el grupo electrógeno llegan a dos ATS, uno por ala: cada ruta de energía transfiere por separado.' },
+  { id: 'ups', nombre: 'UPS modular', local: 'ALA_A', pos: [-9.50, 1.15], z: 1.95, ref: ['INC-19'],
+    texto: '3 módulos de 20 kVA por ruta: 60 kVA instalados y 40 kVA útiles en N+1.' },
+  { id: 'baterias', nombre: 'Banco de baterías', local: 'ALA_A', pos: [-8.25, 1.15], z: 1.95, ref: ['DEC-10'],
+    texto: 'Baterías de ion-litio con 15 a 20 minutos de autonomía en cada ala.' },
+  { id: 'inrow', nombre: 'Climatización In-Row', local: 'P1', pos: localAGlobal(PETALOS[0].u, 2.10, -0.50), z: 1.95, ref: ['INC-05', 'INC-06'],
+    texto: '2 unidades por pétalo, una por fila: toman el aire del pasillo caliente y lo descargan en el pasillo frío confinado.' },
+  { id: 'vesda', nombre: 'Detección temprana VESDA', local: 'NUC', pos: [-3.50, 0], z: 2.60, ref: ['INC-21'],
+    texto: 'Todos los locales técnicos tienen detección VESDA, no solo el núcleo.' },
+  { id: 'novec', nombre: 'Extinción Novec 1230', local: 'P1', pos: localAGlobal(PETALOS[0].u, 0.50, 1.00), z: 1.95, ref: ['INC-21'],
+    texto: 'Cada pétalo, el núcleo y cada ala son zonas de extinción independientes. Las puertas RF-120 se cierran solas para contener el agente.' },
+  { id: 'biometrico', nombre: 'Control biométrico', local: 'ESC', pos: [0.55, -14.25], z: 1.85, ref: ['INC-04'],
+    texto: 'La esclusa tiene dos puertas enclavadas con biometría y MFA: nunca se abren a la vez.' },
+  { id: 'toma', nombre: 'Toma para generador portátil', local: null, pos: [-11.10, 1.00], z: 1.75, ref: ['INC-20'],
+    texto: 'Cubre el mantenimiento del grupo único de 150 kVA. Sin el portátil conectado queda un punto único de falla, aceptado como riesgo.' },
+];
+
 // ---------- Mobiliario del NOC (DEC-15) ----------
 export const NOC_MOBILIARIO = {
   videowall: caja('NOC-VW', 'videowall', 4.66, -12.7, 0.12, 3.6, 2.4),

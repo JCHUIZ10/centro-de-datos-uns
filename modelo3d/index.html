@@ -17,13 +17,16 @@
 <div id="lugar" hidden></div>
 <div id="anuncio" aria-live="polite"></div>
 <div id="ayudas" hidden></div>
-<canvas id="mapa" width="340" height="340" hidden aria-label="Mapa con tu posición"></canvas>
+<canvas id="mapa" width="680" height="680" hidden aria-label="Mapa con tu posición"></canvas>
 <aside id="ficha" hidden aria-label="Ficha del equipo"></aside>
 <div id="flotantes" hidden>
   <button id="ayuda" aria-label="Ayuda">?</button>
+  <button id="lista" aria-label="Lista de inspección">✔</button>
   <button id="ver-capas" aria-label="Capas" aria-expanded="false">≡</button>
   <button id="salir" aria-label="Salir a la vista aérea">✕</button>
 </div>
+<div id="reticula" hidden></div>
+<div id="pista" hidden></div>
 <div id="joystick" hidden aria-label="Joystick para caminar"><div></div></div>
 <section id="guia" hidden aria-label="Visita guiada">
   <p id="parada" role="status"></p>
@@ -75,7 +78,8 @@
   import { crearArquitectura } from './js/escena.js';
   import { crearEquipos } from './js/equipos.js';
   import { crearRecorrido } from './js/recorrido.js';
-  import { crearAyudas, crearUbicacion, crearGuia } from './js/interfaz.js';
+  import { crearAyudas, crearUbicacion, crearGuia, mostrarLista } from './js/interfaz.js';
+  import { crearPuntos, crearProgreso, crearResaltado } from './js/puntos.js';
   import { crearJoystick } from './js/joystick.js';
   import { crearCapas } from './js/capas.js';
 
@@ -96,6 +100,11 @@
   escena.add(arq.grupo);
   const eq = crearEquipos();
   arq.grupo.add(eq.grupo);
+  const puntos = crearPuntos();
+  arq.grupo.add(puntos.grupo);
+  const progreso = crearProgreso();
+  puntos.marcar(progreso.puntos);
+  const resaltar = crearResaltado();
 
   const camara = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
   const orbita = new OrbitControls(camara, renderer.domElement);
@@ -128,12 +137,13 @@
   const tactil = matchMedia('(pointer: coarse)').matches;
   const paseo = crearRecorrido({
     arq, eq, lienzo: renderer.domElement, minimapa: $('mapa'), alClic: (e) => elegir(e),
-    alCambiarLugar: (id) => anunciar(id, modoActual === 'libre'),
+    alCambiarLugar: (id) => ubicacion.entrar(id, modoActual === 'libre'),
+    niebla: () => (modoActual === 'libre' ? progreso : null),
     alCambiarParada: (i, p) => guia.parada(i, p),
   });
   const guia = crearGuia({ paseo, texto: $('parada'), avance: $('avance').firstElementChild, boton: $('pausa') });
   const mostrarAyudas = crearAyudas($('ayudas'), tactil);
-  const anunciar = crearUbicacion($('lugar'), $('anuncio'));
+  const ubicacion = crearUbicacion($('lugar'), $('anuncio'), progreso);
   crearJoystick($('joystick'), (avance, lateral) => paseo.empujar(avance, lateral));
 
   const capas = crearCapas({ arq, eq, ficha: $('ficha') });
@@ -144,16 +154,42 @@
   // Selección de equipos (e = null: centro de la pantalla)
   const rayo = new THREE.Raycaster();
   const visible = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-  function elegir(e) {
+  function apuntado(e) {
     const p = e ? new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2) : new THREE.Vector2();
     rayo.setFromCamera(p, andando ? paseo.camara : camara);
     // desde dentro, los muros tapan; desde el aire se ignoran
-    const objetos = andando ? [...eq.seleccionables, ...arq.grupo.children.filter((o) => o.isMesh)] : eq.seleccionables;
+    const objetos = andando ? [...eq.seleccionables, ...puntos.iconos, ...arq.grupo.children.filter((o) => o.isMesh)] : eq.seleccionables;
     let o = rayo.intersectObjects(objetos.filter(visible), true)[0]?.object;
     while (o && !o.userData.equipo) o = o.parent;
-    if (!o) { capas.cerrar(); return false; }
-    capas.mostrar(o.userData.equipo);
+    return o ?? null;
+  }
+  function elegir(e) {
+    const dato = apuntado(e)?.userData.equipo;
+    if (!dato) { capas.cerrar(); return false; }
+    capas.mostrar(dato);
+    if (dato.tipo === 'punto' && modoActual === 'libre' && progreso.hallar(dato.id)) {
+      puntos.marcar(progreso.puntos);
+      ubicacion.hallazgo(dato);
+    }
     return true;
+  }
+  // Lo que está bajo el cursor (o la retícula, con el mouse capturado) se ilumina
+  let cursor = null;
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    cursor = e.pointerType === 'mouse' && !e.buttons ? { clientX: e.clientX, clientY: e.clientY } : null;
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { cursor = null; });
+  function senalar() {
+    const capturado = andando && document.pointerLockElement === renderer.domElement;
+    const o = $('inicio').hidden && (capturado || cursor) ? apuntado(capturado ? null : cursor) : null;
+    resaltar(o);
+    $('reticula').hidden = !capturado;
+    $('pista').hidden = !o;
+    renderer.domElement.style.cursor = o ? 'pointer' : '';
+    if (!o) return;
+    $('pista').textContent = 'Clic para ver ficha';
+    $('pista').style.left = `${capturado ? innerWidth / 2 : cursor.clientX}px`;
+    $('pista').style.top = `${(capturado ? innerHeight / 2 : cursor.clientY) + 18}px`;
   }
   let toque = null;
   renderer.domElement.addEventListener('pointerdown', (e) => { toque = [e.clientX, e.clientY]; });
@@ -176,7 +212,10 @@
     $('panel').hidden = valor;
     $('mapa').hidden = $('flotantes').hidden = $('lugar').hidden = !valor;
     $('guia').hidden = nuevo !== 'guiada';
-    $('ayuda').hidden = nuevo !== 'libre';
+    $('ayuda').hidden = $('lista').hidden = nuevo !== 'libre';
+    puntos.grupo.visible = valor;
+    $('mapa').classList.remove('grande');
+    cursor = null;
     $('joystick').hidden = !(nuevo === 'libre' && tactil);
     $('ayudas').hidden = true;
     $('inicio').hidden = true;
@@ -225,6 +264,20 @@
   alPulsar('anterior', () => guia.anterior());
   alPulsar('pausa', () => guia.alternar());
   alPulsar('ayuda', mostrarAyudas);
+  function verLista() {
+    verCapas(false);
+    mostrarLista($('ficha'), progreso, () => {
+      progreso.reiniciar();
+      puntos.marcar(progreso.puntos);
+      ubicacion.reiniciar();
+      verLista();
+    });
+    $('ayudas').hidden = true;
+  }
+  alPulsar('lista', verLista);
+  const ampliarMapa = () => $('mapa').classList.toggle('grande');
+  $('mapa').onclick = ampliarMapa;
+  addEventListener('keydown', (e) => { if (andando && e.code === 'KeyM') ampliarMapa(); });
   alPulsar('ver-capas', () => verCapas(panelCapas.hidden));
   // un toque fuera cierra el panel flotante de capas
   addEventListener('pointerdown', (e) => {
@@ -282,12 +335,13 @@
 
   const reloj = new THREE.Clock();
   const tmp = new THREE.Vector3();
-  let tiempo = 0;
+  let tiempo = 0, revisado = 0;
   renderer.setAnimationLoop(() => {
     const dt = Math.min(reloj.getDelta(), 0.05);
     paseo.paso(dt);
     if ($('inicio').hidden) guia.paso(dt, !$('ficha').hidden); // con una ficha abierta, la visita espera
     capas.paso((tiempo += dt));
+    if (tiempo - revisado > 0.1) { revisado = tiempo; senalar(); } // 10 veces por segundo basta
     if (andando) { // solo los códigos cercanos
       eq.codigos.visible = true;
       for (const s of eq.codigos.children) s.visible = s.getWorldPosition(tmp).distanceTo(paseo.camara.position) < 5;

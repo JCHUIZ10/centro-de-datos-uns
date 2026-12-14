@@ -203,6 +203,11 @@ export function crearCapas({ arq, eq, ficha }) {
   function mostrar(e) {
     const boton = crear('button', 'Cerrar');
     boton.onclick = cerrar;
+    if (e.tipo === 'punto') {
+      ficha.replaceChildren(boton, crear('h2', e.nombre), crear('p', e.texto), crear('p', `Referencia en DD-01: ${e.ref.join(', ')}`));
+      ficha.hidden = false;
+      return;
+    }
     ficha.replaceChildren(boton, crear('h2', `${e.id} · ${TITULOS[e.tipo] ?? 'Equipo'}`));
     for (const n of notasDe(e)) ficha.append(crear('p', n));
     if (e.tipo === 'rack') {

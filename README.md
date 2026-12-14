@@ -32,7 +32,11 @@ Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funcio
 | **Visita guiada** | La cámara recorre 10 paradas y explica cada una. **Pausa**, **Anterior**, **Siguiente** y **Explorar desde aquí** | `#guiada-0` |
 | **Recorrido libre** | WASD o flechas (Shift para ir rápido); se mira arrastrando, y un clic captura el mouse (Esc lo libera). En táctil, joystick | `#libre` |
 
-En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (salir) flotan bajo el minimapa. Cada ambiente se anuncia al entrar y un contador lleva los lugares descubiertos.
+En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (salir) flotan bajo el minimapa. Cada ambiente se anuncia al entrar.
+
+### Inspección técnica
+
+En el recorrido libre hay que visitar las 10 salas y abrir los 8 puntos **i** (DEC-17). El botón **✔** muestra la lista y permite reiniciar; el avance se guarda en el navegador. El minimapa muestra en gris lo no visitado y se amplía con un clic o la tecla **M**. Lo que se apunta se ilumina.
 
 ## Capas y fichas
 

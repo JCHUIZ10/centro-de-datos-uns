@@ -1,6 +1,6 @@
 // Recorrido en primera persona: teclado, mouse, táctil, puertas automáticas, paradas y minimapa.
 import * as THREE from 'three';
-import { LOCALES, PETALOS, NUCLEO, ALAS, PUERTAS, ALTURAS } from './config.js';
+import { LOCALES, PETALOS, NUCLEO, ALAS, PUERTAS, ALTURAS, PUNTOS } from './config.js';
 import { obstaculosFijos, mover, RADIO } from './colisiones.js';
 import { PARADAS } from './paradas.js';
 import { prisma, formaDe } from './escena.js';
@@ -16,7 +16,7 @@ function enPoligono([x, y], p) {
   return dentro;
 }
 
-export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alCambiarLugar, alClic }) {
+export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alCambiarLugar, alClic, niebla }) {
   const camara = new THREE.PerspectiveCamera(70, 1, 0.05, 200);
   camara.rotation.order = 'YXZ';
   const fijos = obstaculosFijos();
@@ -137,6 +137,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
   const equipos = [...PETALOS.flatMap((p) => p.equipos), ...NUCLEO.equipos, ...Object.values(ALAS).flat()];
   const g = minimapa.getContext('2d');
   const ESC = minimapa.width / 36;
+  const K = minimapa.width / 340; // tamaño de la flecha y las marcas
   const px = ([x, y]) => [(x + 18.5) * ESC, (15.5 - y) * ESC];
   function poligono(p, relleno) {
     g.beginPath();
@@ -147,14 +148,27 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
   }
   function dibujarMapa() {
     g.clearRect(0, 0, minimapa.width, minimapa.height);
-    for (const l of LOCALES) poligono(l.planta, '#cbd5e1');
-    for (const e of equipos) poligono(e.planta, e.estado === 'reserva' ? '#d69e2e' : '#334155');
+    const oculto = niebla?.(); // { salas, puntos } descubiertos, o nada si se ve todo
+    const tapada = (l) => oculto && !/^C\d/.test(l.id) && !oculto.salas.has(l.id);
+    for (const l of LOCALES) poligono(l.planta, tapada(l) ? '#6b7280' : '#cbd5e1');
+    for (const e of equipos) {
+      const centro = [0, 1].map((k) => e.planta.reduce((s, v) => s + v[k], 0) / 4);
+      const sala = LOCALES.find((l) => enPoligono(centro, l.planta));
+      if (!sala || !tapada(sala)) poligono(e.planta, e.estado === 'reserva' ? '#d69e2e' : '#334155');
+    }
+    for (const p of PUNTOS) {
+      if (!oculto?.puntos.has(p.id)) continue;
+      g.beginPath();
+      g.arc(...px(p.pos), 5 * K, 0, Math.PI * 2);
+      g.fillStyle = '#16a34a';
+      g.fill();
+    }
     const [x, y] = px(pos);
     g.save();
     g.translate(x, y);
     g.rotate(-rumbo);
     g.beginPath();
-    g.moveTo(9, 0); g.lineTo(-6, -6); g.lineTo(-6, 6);
+    g.moveTo(9 * K, 0); g.lineTo(-6 * K, -6 * K); g.lineTo(-6 * K, 6 * K);
     g.closePath();
     g.fillStyle = '#e11d48';
     g.fill();

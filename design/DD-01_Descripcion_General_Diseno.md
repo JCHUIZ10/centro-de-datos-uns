@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.6 (0.2 aprobada; DEC-10 a DEC-16 propuestas) · **Fecha:** 2026-12-14
+**Versión:** 0.7 (0.2 aprobada; DEC-10 a DEC-17 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -291,6 +291,19 @@ Muro de video de 3.6 m en la pared este, con contenido solo ilustrativo (DCIM, Z
 
 El resto lleva paneles ciegos. En el año 5 el modelo muestra el Pétalo 4 con 4 racks y 2 unidades In-Row (opción de 2 × ≥20 kW de INC-07, aún por decidir).
 
+### 5.14 Inspección técnica del recorrido (DEC-17, propuesta)
+
+Ocho puntos de interés que el visitante busca en el recorrido libre. Cada ficha resume lo ya fijado en este documento; no agrega datos de diseño.
+
+| Punto | Ubicación en el modelo | Referencia |
+|---|---|---|
+| ATS, UPS, baterías | Ala técnica A, frente a cada equipo | DEC-10, INC-19 |
+| In-Row | Pasillo frío del Pétalo 1 | INC-05, INC-06 |
+| VESDA | Núcleo, pared oeste | INC-21 |
+| Novec 1230 | Entrada del Pétalo 1 (marca la zona, no un cilindro) | INC-21 |
+| Control biométrico | Esclusa, puerta interior | INC-04 |
+| Toma para generador portátil | Exterior, pared oeste del ala A | INC-20 |
+
 ---
 
 ## 6. Convenciones del modelo 3D
@@ -347,3 +360,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 | 0.4 | 2026-12-14 | Se agrega DEC-13 (trazado de canalizaciones), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.5 | 2026-12-14 | Se agrega DEC-14 (parámetros del recorrido virtual), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.6 | 2026-12-14 | Se agregan DEC-15 (mobiliario del NOC) y DEC-16 (posiciones en U), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
+| 0.7 | 2026-12-14 | Se agrega DEC-17 (puntos de interés de la inspección técnica), como propuesta | Equipo de infraestructura |

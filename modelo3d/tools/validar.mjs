@@ -1,11 +1,12 @@
 // Chequeo geométrico de js/config.js. Uso: node modelo3d/tools/validar.mjs
 import {
-  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS, NOC_MOBILIARIO,
+  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS, NOC_MOBILIARIO, PUNTOS,
 } from '../js/config.js';
 import { tramosDeMuro } from '../js/muros.js';
 import { obstaculosFijos, mover, RADIO } from '../js/colisiones.js';
 import { PARADAS } from '../js/paradas.js';
 import { ELEVACIONES } from '../js/elevaciones.js';
+import { readFileSync } from 'node:fs';
 
 const EPS = 0.006; // tolerancia por el redondeo de medidas (6 mm)
 let errores = 0;
@@ -163,6 +164,29 @@ const cuenta = (re) => Object.values(ELEVACIONES).flat().filter(([, , n]) => re.
 exigir(cuenta(/^Nodo HCI/) === 8, `nodos HCI: ${cuenta(/^Nodo HCI/)}`);
 exigir(cuenta(/Leaf/) === 8, `leaf: ${cuenta(/Leaf/)}`);
 exigir(cuenta(/^Spine/) === 2, `spine: ${cuenta(/^Spine/)}`);
+
+// 10. Puntos de interés: en su local, alcanzables a pie y con referencias que existen en DD-01
+const diseno = readFileSync(new URL('../../design/DD-01_Descripcion_General_Diseno.md', import.meta.url), 'utf8');
+// casillas a las que se llega caminando desde el acceso (puertas abiertas)
+const PASO = 0.15;
+const alcanzadas = new Map();
+const cola = [PARADAS[0].pos.map((v) => Math.round(v / PASO))];
+const { x0, x1, y0, y1 } = EXTERIOR.envolvente;
+while (cola.length) {
+  const [i, j] = cola.pop();
+  const q = [i * PASO, j * PASO];
+  if (alcanzadas.has(`${i},${j}`) || q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1 || !libre(q)) continue;
+  alcanzadas.set(`${i},${j}`, q);
+  cola.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+}
+exigir(new Set(PUNTOS.map((p) => p.id)).size === PUNTOS.length, 'puntos con id repetido');
+for (const p of PUNTOS) {
+  const sala = p.local && local(p.local);
+  exigir(sala ? dentro(p.pos, sala.planta) : !LOCALES.some((l) => dentro(p.pos, l.planta)), `punto ${p.id}: fuera de su local`);
+  exigir([...alcanzadas.values()].some((q) => Math.hypot(q[0] - p.pos[0], q[1] - p.pos[1]) < 1.6 && (!sala || dentro(q, sala.planta))),
+    `punto ${p.id}: no se puede llegar`);
+  exigir(p.ref.length > 0 && p.ref.every((r) => /^(INC|DEC)-\d\d$/.test(r) && diseno.includes(r)), `punto ${p.id}: referencia inexistente`);
+}
 
 console.log(`${revisados} comprobaciones, ${errores} errores`);
 process.exit(errores ? 1 : 0);
