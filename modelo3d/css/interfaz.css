@@ -70,3 +70,11 @@ body > #capas div { flex-direction: column; align-items: flex-start; }
 #pista { position: fixed; transform: translateX(-50%); padding: 3px 8px; background: rgba(17,24,39,.9); color: #fff; border-radius: 6px; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .lista { list-style: none; margin: 6px 0; padding: 0; }
 .lista li { padding: 2px 0; }
+
+/* Modo presentador (H): solo la escena */
+body.presentador > :not(canvas), body.presentador #mapa { display: none !important; }
+
+@media (max-width: 500px) {
+  #flotantes { max-width: 140px; flex-wrap: wrap; justify-content: flex-end; }
+  body > #capas { top: calc(106px + min(170px, 34vw)); }
+}

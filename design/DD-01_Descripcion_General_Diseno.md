@@ -270,7 +270,7 @@ En el Pétalo 4 las canalizaciones quedan previstas, sin equipos.
 
 - Altura de los ojos: 1.65 m sobre el piso. Visitante de 0.50 m de diámetro.
 - Las puertas se abren al acercarse. Las dos de la esclusa están enclavadas: nunca abren a la vez.
-- Paradas guiadas: acceso, esclusa, corredor y NOC, núcleo, pétalos 1 a 4, ala técnica A y grupo electrógeno.
+- Paradas guiadas: acceso, esclusa, corredor y NOC, núcleo, pétalos 1 a 4, alas técnicas A y B y grupo electrógeno. Cada puerta de ala lleva un letrero con su ruta y la nota de acceso por fuera.
 
 ---
 

@@ -29,7 +29,7 @@ Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funcio
 | Modo | Qué hace | Enlace directo |
 |---|---|---|
 | **Vista aérea** | Planta completa, vistas, corte de muros y capas | `index.html` |
-| **Visita guiada** | La cámara recorre 10 paradas y explica cada una. **Pausa**, **Anterior**, **Siguiente** y **Explorar desde aquí** | `#guiada-0` |
+| **Visita guiada** | La cámara recorre 11 paradas y explica cada una. **Pausa**, **Anterior**, **Siguiente** y **Explorar desde aquí** | `#guiada-0` |
 | **Recorrido libre** | WASD o flechas (Shift para ir rápido); se mira arrastrando, y un clic captura el mouse (Esc lo libera). En táctil, joystick | `#libre` |
 
 En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (salir) flotan bajo el minimapa. Cada ambiente se anuncia al entrar.
@@ -37,6 +37,21 @@ En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (sal
 ### Inspección técnica
 
 En el recorrido libre hay que visitar las 10 salas y abrir los 8 puntos **i** (DEC-17). El botón **✔** muestra la lista y permite reiniciar; el avance se guarda en el navegador. El minimapa muestra en gris lo no visitado y se amplía con un clic o la tecla **M**. Lo que se apunta se ilumina.
+
+### Acceso a las alas y rutas A/B
+
+Las **alas técnicas** no tienen puerta desde el núcleo (DD-01 §5.5): se entra **por fuera**, por la puerta de su pared sur, rodeando por el oeste (ala A) o por el este (ala B). **Ruta A** (rojo) y **ruta B** (verde) son las dos alimentaciones eléctricas independientes de cada rack (2N).
+
+### Presentación
+
+| Tecla o botón | Efecto |
+|---|---|
+| **H** | Oculta o muestra toda la interfaz (para capturas) |
+| **1** a **9**, **0** y **-** | Saltan a las paradas 1 a 11 de la visita guiada |
+| **M** | Amplía el minimapa |
+| **🔊** | Silencia el zumbido de sala |
+
+**Calidad baja** (en Capas) reduce la resolución; se activa sola si no se llega a 30 fps. El suavizado de bordes cambia al recargar.
 
 ## Capas y fichas
 

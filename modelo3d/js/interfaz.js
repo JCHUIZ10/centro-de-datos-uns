@@ -14,7 +14,7 @@ export function crearAyudas(contenedor, tactil) {
     ['Caminar', tactil ? 'Usa el joystick de la izquierda.' : 'WASD o flechas. Shift para ir rápido.'],
     ['Mirar', tactil ? 'Arrastra el dedo sobre la pantalla.' : 'Mueve el mouse. Esc lo libera para usar los botones y cerrar estas ayudas.'],
     ['Equipos', `${tactil ? 'Toca' : 'Haz clic en'} un rack para ver su ficha.`],
-    ['Inspección', 'Visita las 10 salas y abre los 8 puntos «i». El botón ✔ muestra la lista.'],
+    ['Inspección', 'Visita las 10 salas y abre los 8 puntos «i». El botón ✔ muestra la lista. A las alas A y B se entra por fuera.'],
     ['Mapa', `${tactil ? 'Tócalo' : 'Haz clic en él (o pulsa M)'} para ampliarlo.`],
   ];
   return () => {
@@ -69,7 +69,7 @@ export function mostrarLista(ficha, progreso, alReiniciar) {
   const lista = nodo('ul');
   for (const p of PUNTOS) {
     const hecho = progreso.puntos.has(p.id);
-    lista.append(nodo('li', `${hecho ? '✅' : '⬜'} ${p.nombre}${hecho ? '' : ` · en ${nombreSala(p.local)}`}`));
+    lista.append(nodo('li', `${hecho ? '✅' : '⬜'} ${p.nombre}${hecho ? '' : ` · en ${nombreSala(p.local)}${p.local?.startsWith('ALA') ? ' (se entra por fuera, por la puerta sur)' : ''}`}`));
   }
   lista.className = 'lista';
   const reiniciar = nodo('button', 'Reiniciar');

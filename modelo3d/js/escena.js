@@ -82,6 +82,24 @@ export function rotulo(texto) {
   return s;
 }
 
+function letreroAla(ruta) {
+  const c = document.createElement('canvas');
+  c.width = 672;
+  c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = ruta === 'A' ? '#b91c1c' : '#15803d'; // colores de las rutas (DD-01 §6)
+  g.fillRect(0, 0, 672, 160);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.font = '700 58px system-ui, sans-serif';
+  g.fillText(`ALA ${ruta} · RUTA ${ruta}`, 336, 74);
+  g.font = '40px system-ui, sans-serif';
+  g.fillText('Energía · acceso por fuera', 336, 132);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function crearArquitectura() {
   const grupo = new THREE.Group();
   grupo.rotation.x = -Math.PI / 2; // (x, y, z) del diseño → (x, z, -y) de Three.js
@@ -149,6 +167,18 @@ export function crearArquitectura() {
     grupo.add(hoja);
     return hoja;
   });
+
+  // Letreros sobre las puertas de servicio: las alas solo se abren desde fuera
+  for (const p of PUERTAS.filter((p) => p.id.startsWith('D-ALA'))) {
+    const ruta = p.id.slice(-1);
+    const letrero = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 0.5),
+      new THREE.MeshBasicMaterial({ map: letreroAla(ruta), clippingPlanes: [corte] }),
+    );
+    letrero.rotation.x = Math.PI / 2; // vertical, mirando al sur
+    letrero.position.set(p.pos[0], p.pos[1] - MUROS.espesor / 2 - 0.01, dintel + 0.32);
+    grupo.add(letrero);
+  }
 
   return { grupo, rotulos, puertas, muros, corte, pisos };
 }

@@ -1,6 +1,6 @@
 // Recorrido en primera persona: teclado, mouse, táctil, puertas automáticas, paradas y minimapa.
 import * as THREE from 'three';
-import { LOCALES, PETALOS, NUCLEO, ALAS, PUERTAS, ALTURAS, PUNTOS } from './config.js';
+import { LOCALES, PETALOS, NUCLEO, ALAS, PUERTAS, ALTURAS, PUNTOS, localAGlobal } from './config.js';
 import { obstaculosFijos, mover, RADIO } from './colisiones.js';
 import { PARADAS } from './paradas.js';
 import { prisma, formaDe } from './escena.js';
@@ -32,6 +32,19 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
   const cielo = new THREE.Group();
   const matCielo = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 1, emissive: 0x555555 });
   for (const l of LOCALES) cielo.add(prisma(formaDe(l.planta), ALTURAS.cielo, ALTURAS.cielo + 0.1, matCielo));
+  // paneles de luz (dos por pétalo, uno en los demás locales)
+  const matLuz = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const geoLuz = new THREE.PlaneGeometry(1.1, 0.55);
+  for (const l of LOCALES) {
+    const petalo = PETALOS.find((p) => p.id === l.id);
+    const centro = [0, 1].map((k) => l.planta.reduce((s, v) => s + v[k], 0) / l.planta.length);
+    for (const [x, y] of petalo ? [2.1, 6].map((s) => localAGlobal(petalo.u, s, 0)) : [centro]) {
+      const luz = new THREE.Mesh(geoLuz, matLuz);
+      luz.rotation.set(Math.PI, 0, petalo ? Math.atan2(petalo.u[1], petalo.u[0]) : 0); // mira hacia abajo
+      luz.position.set(x, y, ALTURAS.cielo - 0.005);
+      cielo.add(luz);
+    }
+  }
   cielo.visible = false;
   arq.grupo.add(cielo);
 

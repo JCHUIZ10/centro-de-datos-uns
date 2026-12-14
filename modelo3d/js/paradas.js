@@ -35,7 +35,11 @@ export const PARADAS = [
   petalo(P4, P3, 'Pétalo 4 · Reserva', 'Espacio y canalizaciones previstos para el crecimiento a 5 años.'),
   {
     titulo: 'Ala técnica A', pos: [-7.46, -1.2], mira: [-8.4, 1.7],
-    texto: 'Ruta A: ATS, UPS de 3 × 20 kVA, baterías y tablero. El ala B es su espejo.',
+    texto: 'Ruta eléctrica A: ATS, UPS de 3 × 20 kVA, baterías y tablero. Se entra por fuera: no hay puerta desde el núcleo.',
+  },
+  {
+    titulo: 'Ala técnica B', pos: [7.46, -1.2], mira: [8.4, 1.7],
+    texto: 'Ruta eléctrica B, espejo del ala A. Si una ruta falla, la otra sostiene toda la carga (2N).',
   },
   {
     titulo: 'Grupo electrógeno', pos: [-16.4, -6], mira: [-14, 0],

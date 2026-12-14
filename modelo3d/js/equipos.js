@@ -1,5 +1,6 @@
 // Equipamiento: racks, In-Row, contenciones, energía, grupo electrógeno y canalizaciones.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   ALTURAS, PETALOS, NUCLEO, ALAS, EXTERIOR, RUTAS, NOC_MOBILIARIO, COTAS_RUTA, COLORES, localAGlobal,
 } from './config.js';
@@ -67,6 +68,21 @@ function tablero() {
   return t;
 }
 
+/** LED de los frentes: una geometría por fase, compartida por todos los racks. */
+function geometriasLed() {
+  const alto = ALTURAS.rack - 0.08;
+  const fases = [[], [], []];
+  [39, 77, 115, 153, 191].forEach((y, fila) => { // filas de servidores dibujadas en la textura
+    [-0.19, -0.15, -0.11].forEach((x, k) => {
+      const g = new THREE.PlaneGeometry(0.022, 0.016);
+      g.rotateX(Math.PI / 2);
+      g.translate(x, 0, ALTURAS.rack / 2 + alto * (0.5 - y / 420));
+      fases[(fila + k * 2) % 3].push(g);
+    });
+  });
+  return fases.map((f) => mergeGeometries(f));
+}
+
 export function crearEquipos() {
   const grupo = new THREE.Group();
   const codigos = new THREE.Group();
@@ -89,6 +105,10 @@ export function crearEquipos() {
     ups: mate(0x4b5563), bateria: mate(0x1e3a8a), tablero: mate(0x9ca3af), ats: mate(0xd97706),
     generador: mate(0xe0a800), oscuro: mate(0x27272a), camara: mate(0x52525b),
   };
+
+  const leds = geometriasLed();
+  const matLed = leds.map(() => new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+  const encendido = new THREE.Color(), apagado = new THREE.Color(0x14532d), tonos = [0x4ade80, 0x38bdf8, 0x4ade80];
 
   function etiqueta(texto, x, y, z) {
     const s = rotulo(texto);
@@ -127,6 +147,11 @@ export function crearEquipos() {
       cara.rotation.x = Math.PI / 2; // plano vertical mirando a -Y
       cara.position.set(0, -fondo / 2 - 0.004, e.h / 2);
       g.add(cara);
+      if (e.tipo === 'rack') leds.forEach((geo, i) => {
+        const led = new THREE.Mesh(geo, matLed[i]);
+        led.position.y = -fondo / 2 - 0.008;
+        g.add(led);
+      });
       if (e.tipo === 'rack') { // PDU Zero-U A (izquierda) y B (derecha), atrás
         const x = ancho / 2 - 0.07;
         g.add(caja(0.05, 0.03, 0.1, e.h - 0.1, mat.pduA, -x, fondo / 2 + 0.015));
@@ -245,5 +270,10 @@ export function crearEquipos() {
     grupo.add(g);
   }
 
-  return { grupo, codigos, correderas, rutas, seleccionables, reserva, anio5 };
+  /** Parpadeo: cada fase con su ritmo. */
+  function parpadear(t) {
+    matLed.forEach((m, i) => m.color.copy(Math.sin(t * (5 + i * 2.3) + i * 2) > -0.3 ? encendido.set(tonos[i]) : apagado));
+  }
+
+  return { grupo, codigos, correderas, rutas, seleccionables, reserva, anio5, parpadear };
 }
