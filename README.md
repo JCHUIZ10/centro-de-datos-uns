@@ -69,3 +69,9 @@ node modelo3d/tools/validar.mjs
 
 - [Cambios pendientes en los planos](design/LC-01_Cambios_a_Planos.md)
 - [Capturas del modelo para el informe](design/capturas/)
+
+## Publicación
+
+Cada `push` a `main` publica la carpeta `modelo3d` en GitHub Pages (`.github/workflows/pages.yml`), si el validador no da errores.
+
+Dirección: https://jchuiz10.github.io/centro-de-datos-uns/
