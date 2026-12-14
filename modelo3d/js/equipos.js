@@ -109,11 +109,13 @@ export function crearEquipos() {
   /** Puerta corredera de dos hojas en un extremo del confinamiento. */
   function corredera(a, b) {
     const medio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    for (const [p, q] of [[a, medio], [medio, b]]) {
-      const hoja = barra(p, q, 0.04, Z0, ALTURAS.techoConfinamiento, mat.vidrio, -0.02);
-      correderas.push(hoja);
-      grupo.add(hoja);
-    }
+    const hojas = [[a, medio, a], [medio, b, b]].map(([p, q, extremo]) => {
+      const malla = barra(p, q, 0.04, Z0, ALTURAS.techoConfinamiento, mat.vidrio, -0.02);
+      grupo.add(malla);
+      return { malla, desliza: [extremo[0] - medio[0], extremo[1] - medio[1]] }; // se abre hacia afuera
+    });
+    const ancho = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    correderas.push({ hojas, centro: medio, ancho, dir: [(b[0] - a[0]) / ancho, (b[1] - a[1]) / ancho] });
     grupo.add(barra(a, b, 0.07, ALTURAS.techoConfinamiento, ALTURAS.techoConfinamiento + 0.08, mat.marco));
   }
 

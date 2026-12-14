@@ -3,6 +3,8 @@ import {
   LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS,
 } from '../js/config.js';
 import { tramosDeMuro } from '../js/muros.js';
+import { obstaculosFijos, mover, RADIO } from '../js/colisiones.js';
+import { PARADAS } from '../js/paradas.js';
 
 const EPS = 0.006; // tolerancia por el redondeo de medidas (6 mm)
 let errores = 0;
@@ -126,6 +128,26 @@ for (const [r, ala, otra] of [['A', 'ALA_A', 'ALA_B'], ['B', 'ALA_B', 'ALA_A']])
   exigir(dentro(RUTAS[r][0][0], local(ala).planta), `ruta ${r} no nace en ${ala}`);
   exigir(!RUTAS[r].flat().some((pt) => dentro(pt, local(otra).planta)), `ruta ${r} entra en ${otra}`);
 }
+
+// 8. Recorrido: paradas libres, caminos sin atravesar nada y muros que detienen
+const fijos = obstaculosFijos();
+const libre = (pt) => fijos.every((o) => distPuntoSegmento(pt, [o.a, o.b]) >= RADIO + o.medio - EPS);
+let desde = PARADAS[0].pos;
+for (const p of PARADAS) {
+  const tramos = p.camino ?? [p.pos];
+  if (!p.camino) desde = p.pos;
+  for (const hasta of tramos) {
+    const n = Math.ceil(Math.hypot(hasta[0] - desde[0], hasta[1] - desde[1]) / 0.05) || 1;
+    let choca = null;
+    for (let i = 0; i <= n && !choca; i++) {
+      const q = [0, 1].map((k) => desde[k] + ((hasta[k] - desde[k]) * i) / n);
+      if (!libre(q)) choca = q.map((v) => v.toFixed(2));
+    }
+    exigir(!choca, `${p.titulo}: el camino choca en ${choca}`);
+    desde = hasta;
+  }
+}
+exigir(mover([0, -1.5], [8, 0], fijos)[0] < 4.26, 'colisión: se atraviesa el muro del núcleo');
 
 console.log(`${revisados} comprobaciones, ${errores} errores`);
 process.exit(errores ? 1 : 0);

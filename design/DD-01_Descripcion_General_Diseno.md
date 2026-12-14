@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.4 (0.2 aprobada; DEC-10 a DEC-13 propuestas) · **Fecha:** 2026-12-14
+**Versión:** 0.5 (0.2 aprobada; DEC-10 a DEC-14 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -266,6 +266,14 @@ En el Pétalo 4 las canalizaciones quedan previstas, sin equipos.
 
 ---
 
+### 5.11 Recorrido virtual (DEC-14, propuesta)
+
+- Altura de los ojos: 1.65 m sobre el piso. Visitante de 0.50 m de diámetro.
+- Las puertas se abren al acercarse. Las dos de la esclusa están enclavadas: nunca abren a la vez.
+- Paradas guiadas: acceso, esclusa, corredor y NOC, núcleo, pétalos 1 a 4, ala técnica A y grupo electrógeno.
+
+---
+
 ## 6. Convenciones del modelo 3D
 
 - **Estilo esquemático:** volúmenes y colores, no fotorrealismo. Los colores siguen la leyenda de los planos.
@@ -318,3 +326,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 | 0.2 | 2026-12-14 | Aprobadas climatización (INC-05 a 08), generador (INC-20) y medidas (DEC). Correcciones: la esclusa se superponía con el NOC; holgura NOC–Pétalo 4 ampliada de 0.27 a 0.41 m; largo de la fila del núcleo (2.4 m); relación de sobrecapacidad In-Row (4.8 a 5.6) | Equipo de infraestructura (con apoyo de Claude) |
 | 0.3 | 2026-12-14 | Se agregan DEC-10 (equipos de las alas), DEC-11 (envolvente) y DEC-12 (muros y puertas), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.4 | 2026-12-14 | Se agrega DEC-13 (trazado de canalizaciones), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
+| 0.5 | 2026-12-14 | Se agrega DEC-14 (parámetros del recorrido virtual), como propuesta | Equipo de infraestructura (con apoyo de Claude) |

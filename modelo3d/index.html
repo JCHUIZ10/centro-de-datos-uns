@@ -6,7 +6,13 @@
 <title>Centro de Datos UNS 3D</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe0ee; font: 14px/1.4 system-ui, sans-serif; }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
+  [hidden] { display: none !important; }
+  .grupo { display: contents; }
+  #mapa { position: fixed; top: 34px; right: 8px; width: min(170px, 34vw); height: auto; background: rgba(255,255,255,.85); border-radius: 8px; }
+  #parada { flex: 1 1 100%; }
+  @media (max-width: 500px) { #paseo small { display: none; } }
+  #cruz button { min-width: 44px; min-height: 44px; user-select: none; touch-action: none; }
   #panel { position: fixed; left: 8px; bottom: 8px; right: 8px; max-width: 560px; display: flex; flex-wrap: wrap;
            gap: 8px; align-items: center; padding: 8px 10px; background: rgba(17,24,39,.85); color: #fff; border-radius: 8px; }
   button { font: inherit; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: #e5e7eb; color: #111827; cursor: pointer; }
@@ -23,7 +29,22 @@
 </head>
 <body>
 <h1>Centro de Datos UNS · Campus 2</h1>
+<canvas id="mapa" width="340" height="340" hidden aria-label="Mapa con tu posición"></canvas>
 <div id="panel">
+  <button id="andar">Recorrer</button>
+  <div id="paseo" class="grupo" hidden>
+    <button id="anterior">Anterior</button>
+    <button id="siguiente">Siguiente</button>
+    <span id="cruz">
+      <button data-tecla="ArrowLeft" aria-label="Izquierda">◀</button>
+      <button data-tecla="ArrowUp" aria-label="Avanzar">▲</button>
+      <button data-tecla="ArrowDown" aria-label="Retroceder">▼</button>
+      <button data-tecla="ArrowRight" aria-label="Derecha">▶</button>
+    </span>
+    <span id="parada" role="status"></span>
+    <small>WASD o flechas para caminar, Shift para ir rápido. Arrastra para mirar, o haz clic para capturar el mouse (Esc lo libera).</small>
+  </div>
+  <div id="aereo" class="grupo">
   <button id="iso">Isométrica</button>
   <button id="planta">Planta</button>
   <label>Corte de muros <input id="corte" type="range" min="0.5" max="3.8" step="0.1" value="1.6"></label>
@@ -33,6 +54,7 @@
   <label><input id="rotulos" type="checkbox" checked> Nombres</label>
   <label><input id="codigos" type="checkbox" checked> Códigos</label>
   <label><input id="bajopiso" type="checkbox"> Ver bajo el piso</label>
+  </div>
   <span id="aviso" role="status"></span>
 </div>
 
@@ -41,6 +63,8 @@
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { crearArquitectura } from './js/escena.js';
   import { crearEquipos } from './js/equipos.js';
+  import { crearRecorrido } from './js/recorrido.js';
+  import { PARADAS } from './js/paradas.js';
 
   const $ = (id) => document.getElementById(id);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -88,9 +112,42 @@
     camara.position.copy(orbita.target).addScaledVector(dir, 56 * factor);
     orbita.update();
   }
+  const paseo = crearRecorrido({
+    arq, eq, lienzo: renderer.domElement, minimapa: $('mapa'),
+    alCambiarParada: (i, p) => {
+      const n = document.createElement('b');
+      n.textContent = `${i + 1}/${PARADAS.length} · ${p.titulo}. `;
+      $('parada').replaceChildren(n, p.texto);
+    },
+  });
+  let andando = false;
+  function modo(valor, parada = 0) {
+    andando = valor;
+    $('andar').textContent = valor ? 'Vista aérea' : 'Recorrer';
+    $('paseo').hidden = $('mapa').hidden = !valor;
+    $('aereo').hidden = valor;
+    orbita.enabled = !valor;
+    arq.rotulos.visible = !valor && $('rotulos').checked;
+    // Dentro, los códigos quedan ocultos tras los muros; desde el aire se ven siempre.
+    eq.codigos.traverse((o) => { if (o.isSprite) { o.material.depthTest = valor; o.visible = true; o.userData.escala ??= o.scale.clone(); o.scale.copy(o.userData.escala).multiplyScalar(valor ? 1.8 : 1); } });
+    arq.corte.constant = valor ? 10 : Number($('corte').value);
+    paseo.activar(valor);
+    if (valor) paseo.irA(parada, false);
+  }
+  $('andar').onclick = () => { modo(!andando); $('andar').blur(); };
+  $('siguiente').onclick = (e) => { paseo.siguiente(); e.target.blur(); };
+  $('anterior').onclick = (e) => { paseo.anterior(); e.target.blur(); };
+  for (const b of document.querySelectorAll('[data-tecla]')) {
+    const soltar = () => paseo.pulsar(b.dataset.tecla, false);
+    b.onpointerdown = () => paseo.pulsar(b.dataset.tecla, true);
+    b.onpointerup = b.onpointerleave = b.onpointercancel = soltar;
+  }
+
   function ajustar() {
     camara.aspect = innerWidth / innerHeight;
     camara.updateProjectionMatrix();
+    paseo.camara.aspect = camara.aspect;
+    paseo.camara.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   }
   addEventListener('resize', ajustar);
@@ -114,12 +171,20 @@
   cortar();
   const [vista, opcion] = location.hash.slice(1).split('-');
   if (opcion === 'piso') { $('bajopiso').checked = true; verBajoPiso(); }
-  encuadrar(vista || 'iso');
+  encuadrar(vista === 'andar' ? 'iso' : vista || 'iso');
+  if (vista === 'andar') modo(true, Number(opcion) || 0);
 
+  const reloj = new THREE.Clock();
+  const tmp = new THREE.Vector3();
   renderer.setAnimationLoop(() => {
-    // Los códigos de equipo solo de cerca, para que no se amontonen.
-    eq.codigos.visible = $('codigos').checked && camara.position.distanceTo(orbita.target) < 30;
-    renderer.render(escena, camara);
+    paseo.paso(Math.min(reloj.getDelta(), 0.05));
+    if (andando) { // solo los códigos cercanos
+      eq.codigos.visible = true;
+      for (const s of eq.codigos.children) s.visible = s.getWorldPosition(tmp).distanceTo(paseo.camara.position) < 5;
+    } else { // desde lejos se amontonarían
+      eq.codigos.visible = $('codigos').checked && camara.position.distanceTo(orbita.target) < 30;
+    }
+    renderer.render(escena, andando ? paseo.camara : camara);
   });
 </script>
 </body>
