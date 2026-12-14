@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.2 (aprobada) · **Fecha:** 2026-12-14
+**Versión:** 0.3 (0.2 aprobada; DEC-10 a DEC-12 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -233,6 +233,24 @@ Todos los racks llevan **PDU Zero-U A** (lado izquierdo, ruta A) y **PDU Zero-U 
 
 ---
 
+### 5.8 Equipos de las alas técnicas (DEC-10, propuesta)
+
+Las posiciones son del ala A; el ala B es su espejo respecto del eje norte-sur. Medidas en planta: E-O × N-S.
+
+| Equipo | Medidas | Alto | Centro en el ala A |
+|---|---|---|---|
+| UPS modular (3 × 20 kVA) | 0.60 × 0.90 m | 2.00 m | (−9.50, 1.70) |
+| Gabinetes de baterías (2) | 0.60 × 0.90 m c/u | 2.00 m | (−8.60, 1.70) y (−7.90, 1.70) |
+| Tablero de distribución | 1.20 × 0.40 m | 2.00 m | (−6.00, 2.00) |
+| ATS | 0.80 × 0.40 m | 1.60 m | (−9.80, −2.00) |
+
+### 5.9 Puertas, muros y envolvente (DEC-11 y DEC-12, propuesta)
+
+- **DEC-11, envolvente cortaviento:** rectángulo de esquinas redondeadas de x −18 a 15 y de y −20 a 15, que encierra los locales, el grupo y las cámaras de registro.
+- **DEC-12, muros y puertas:** muros de 0.15 m centrados en el borde de cada local. Puertas de 2.40 m de alto: pétalos 1.20 m; núcleo–corredor 1.40 m; esclusa 1.00 m (exterior e interior, enclavadas); NOC 1.00 m; alas 1.50 m (doble hoja, en la pared sur).
+
+---
+
 ## 6. Convenciones del modelo 3D
 
 - **Estilo esquemático:** volúmenes y colores, no fotorrealismo. Los colores siguen la leyenda de los planos.
@@ -283,3 +301,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 |---|---|---|---|
 | 0.1 | 2026-12-14 | Versión inicial: descripción general, registro de 21 inconsistencias y parámetros geométricos para el modelo 3D | Equipo de infraestructura (con apoyo de Claude) |
 | 0.2 | 2026-12-14 | Aprobadas climatización (INC-05 a 08), generador (INC-20) y medidas (DEC). Correcciones: la esclusa se superponía con el NOC; holgura NOC–Pétalo 4 ampliada de 0.27 a 0.41 m; largo de la fila del núcleo (2.4 m); relación de sobrecapacidad In-Row (4.8 a 5.6) | Equipo de infraestructura (con apoyo de Claude) |
+| 0.3 | 2026-12-14 | Se agregan DEC-10 (equipos de las alas), DEC-11 (envolvente) y DEC-12 (muros y puertas), como propuesta | Equipo de infraestructura (con apoyo de Claude) |

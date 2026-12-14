@@ -1,0 +1,112 @@
+// Chequeo geométrico de js/config.js. Uso: node modelo3d/tools/validar.mjs
+import {
+  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS,
+} from '../js/config.js';
+
+const EPS = 0.006; // tolerancia por el redondeo de medidas (6 mm)
+let errores = 0;
+let revisados = 0;
+const exigir = (ok, msg) => {
+  revisados++;
+  if (!ok) { errores++; console.log('ERROR:', msg); }
+};
+
+const lados = (p) => p.map((a, i) => [a, p[(i + 1) % p.length]]);
+const area = (p) => Math.abs(lados(p).reduce((s, [a, b]) => s + a[0] * b[1] - b[0] * a[1], 0)) / 2;
+
+function distPuntoSegmento([px, py], [[ax, ay], [bx, by]]) {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+const distBorde = (pt, poly) => Math.min(...lados(poly).map((l) => distPuntoSegmento(pt, l)));
+
+/** Solape entre polígonos convexos (teorema del eje separador); tocarse no cuenta. */
+function seSolapan(A, B) {
+  for (const poly of [A, B]) {
+    for (const [a, b] of lados(poly)) {
+      const n = [a[1] - b[1], b[0] - a[0]];
+      const largo = Math.hypot(...n);
+      const proy = (P) => P.map((p) => (p[0] * n[0] + p[1] * n[1]) / largo);
+      const pa = proy(A), pb = proy(B);
+      if (Math.max(...pa) <= Math.min(...pb) + EPS || Math.max(...pb) <= Math.min(...pa) + EPS) return false;
+    }
+  }
+  return true;
+}
+const separacion = (A, B) => Math.min(...A.map((p) => distBorde(p, B)), ...B.map((p) => distBorde(p, A)));
+
+/** Punto dentro de un polígono convexo (o sobre su borde). */
+function dentro(pt, poly) {
+  if (distBorde(pt, poly) <= EPS) return true;
+  const signos = lados(poly).map(([a, b]) =>
+    Math.sign((b[0] - a[0]) * (pt[1] - a[1]) - (b[1] - a[1]) * (pt[0] - a[0])));
+  return signos.every((s) => s === signos[0]);
+}
+
+const local = (id) => LOCALES.find((l) => l.id === id);
+
+// 1. Áreas contra P-01
+for (const l of LOCALES.filter((l) => l.areaPlano)) {
+  const a = area(l.planta);
+  exigir(Math.abs(a - l.areaPlano) / l.areaPlano <= 0.02,
+    `${l.id}: área ${a.toFixed(2)} m², plano ${l.areaPlano} m²`);
+}
+
+// 2. Solapes y holguras entre locales
+const colindan = new Set(COLINDANTES.map((p) => [...p].sort().join('|')));
+LOCALES.forEach((a, i) => LOCALES.slice(i + 1).forEach((b) => {
+  exigir(!seSolapan(a.planta, b.planta), `solape ${a.id} / ${b.id}`);
+  if (!colindan.has([a.id, b.id].sort().join('|'))) {
+    const d = separacion(a.planta, b.planta);
+    exigir(d >= 0.3, `holgura ${a.id} / ${b.id}: ${d.toFixed(2)} m`);
+  }
+}));
+
+// 3. Equipos: dentro de su local y sin chocar entre sí
+const grupos = [
+  ...PETALOS.map((p) => [p.id, p.equipos]),
+  ['NUC', NUCLEO.equipos],
+  ...Object.entries(ALAS),
+];
+for (const [id, equipos] of grupos) {
+  for (const e of equipos) {
+    exigir(e.planta.every((pt) => dentro(pt, local(id).planta)), `${e.id} se sale de ${id}`);
+  }
+  equipos.forEach((a, i) => equipos.slice(i + 1).forEach((b) =>
+    exigir(!seSolapan(a.planta, b.planta), `equipos solapados ${a.id} / ${b.id}`)));
+}
+for (const e of [EXTERIOR.grupo, EXTERIOR.tomaPortatil]) {
+  for (const l of LOCALES) exigir(!seSolapan(e.planta, l.planta), `${e.id} invade ${l.id}`);
+}
+
+// 4. Pasillos (P-02) y cantidades (INC-05, INC-08)
+const anchoMenor = (p) => Math.min(...lados(p).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])));
+for (const p of PETALOS) {
+  exigir(Math.abs(anchoMenor(p.pasilloFrio) - PETALO.pasilloFrio) < EPS, `${p.id}: pasillo frío`);
+  for (const h of p.pasillosCalientes) {
+    exigir(Math.abs(anchoMenor(h) - PETALO.pasilloCaliente) < EPS, `${p.id}: pasillo caliente`);
+  }
+  for (const e of p.equipos) {
+    exigir(!seSolapan(e.planta, p.pasilloFrio), `${e.id} invade el pasillo frío`);
+  }
+  const racks = p.equipos.filter((e) => e.tipo === 'rack').map((e) => e.id).sort().join();
+  const esperados = [1, 2, 3, 4].map((i) => `R${p.n}-0${i}`).join();
+  exigir(racks === esperados, `${p.id}: racks ${racks}`);
+}
+const inrowActivas = [...PETALOS.flatMap((p) => p.equipos), ...NUCLEO.equipos]
+  .filter((e) => e.tipo === 'inrow' && e.estado === 'activo').length;
+exigir(inrowActivas === 8, `unidades In-Row activas: ${inrowActivas}, esperadas 8`);
+
+// 5. Puertas: sus dos jambas caen sobre el borde de cada local que comunican
+for (const d of PUERTAS) {
+  for (const id of d.locales) {
+    for (const k of [-0.5, 0.5]) {
+      const jamba = [d.pos[0] + k * d.ancho * d.dir[0], d.pos[1] + k * d.ancho * d.dir[1]];
+      exigir(distBorde(jamba, local(id).planta) <= EPS, `${d.id}: no está en el muro de ${id}`);
+    }
+  }
+}
+
+console.log(`${revisados} comprobaciones, ${errores} errores`);
+process.exit(errores ? 1 : 0);

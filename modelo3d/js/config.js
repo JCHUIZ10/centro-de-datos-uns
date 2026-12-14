@@ -1,0 +1,209 @@
+// Configuración del modelo 3D. Refleja design/DD-01 v0.3: cambiar primero el documento.
+// Coordenadas del diseño: X = Este, Y = Norte, Z = arriba. Metros. Origen: centro del núcleo, sobre la losa.
+
+const DIAG = Math.SQRT1_2;
+
+/** Rectángulo alineado a los ejes como polígono. */
+const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+/** Caja de equipo: centro (x, y), ancho E-O (dx), fondo N-S (dy), alto (h). */
+const caja = (id, tipo, x, y, dx, dy, h, extra = {}) => ({
+  id, tipo, h,
+  planta: rect(x - dx / 2, x + dx / 2, y - dy / 2, y + dy / 2),
+  ...extra,
+});
+
+export const ALTURAS = { // DEC-07
+  losa: 0,
+  pisoTecnico: 0.40,   // [Plano] P-12
+  rack: 2.00,
+  techoConfinamiento: 2.45,
+  bandejaDatos: 2.80,
+  cielo: 3.80,
+  puerta: 2.40,        // DEC-12
+};
+
+export const MUROS = { espesor: 0.15 }; // DEC-12
+
+// ---------- Núcleo (DEC-01) ----------
+const LADO = 3.53;
+const APOTEMA = (LADO * (1 + Math.SQRT2)) / 2;
+const M = LADO / 2;
+const OCTOGONO = [
+  [M, APOTEMA], [-M, APOTEMA], [-APOTEMA, M], [-APOTEMA, -M],
+  [-M, -APOTEMA], [M, -APOTEMA], [APOTEMA, -M], [APOTEMA, M],
+];
+
+// ---------- Pétalos (DEC-02, DEC-03, DEC-08) ----------
+export const PETALO = {
+  largo: 8.40,          // radial
+  ancho: 5.40,          // transversal
+  radioCentro: 11.46,
+  pasilloFrio: 1.20,    // [Plano] P-02
+  pasilloCaliente: 0.90,// [Plano] P-02
+  posicionesPorFila: 10,
+  sPrimeraPosicion: 1.20,
+};
+export const CONECTOR = { ancho: 1.50, largo: 3.00 }; // DEC-02
+export const RACK = { ancho: 0.60, fondo: 1.20, alto: ALTURAS.rack, unidades: 42 };
+
+const R_INTERIOR = PETALO.radioCentro - PETALO.largo / 2;
+
+/** Convierte (s, t) locales de un pétalo a (x, y). s: desde la pared interior; t: desde el eje. */
+export function localAGlobal([ux, uy], s, t) {
+  const r = R_INTERIOR + s;
+  return [r * ux - t * uy, r * uy + t * ux];
+}
+
+/** Rectángulo definido en coordenadas locales de un pétalo. */
+const rectLocal = (u, s0, s1, t0, t1) =>
+  [[s0, t0], [s1, t0], [s1, t1], [s0, t1]].map(([s, t]) => localAGlobal(u, s, t));
+
+const DEF_PETALOS = [
+  { n: 1, u: [-DIAG, DIAG], nombre: 'Pétalo 1 — Producción crítica', estado: 'activo' },
+  { n: 2, u: [DIAG, DIAG], nombre: 'Pétalo 2 — Plataformas académicas', estado: 'activo' },
+  { n: 3, u: [-DIAG, -DIAG], nombre: 'Pétalo 3 — Seguridad, monitoreo y respaldo', estado: 'activo' },
+  { n: 4, u: [DIAG, -DIAG], nombre: 'Pétalo 4 — Reserva modular', estado: 'reserva' },
+];
+
+// Contenido por rack: DD-01 §5.6 (INC-11, INC-12, INC-14). Las posiciones en U se definen en la etapa 6.
+const CONTENIDO = {
+  'R1-01': ['Nodo HCI P1-N01', 'Leaf P1-A'],
+  'R1-02': ['Nodo HCI P1-N02', 'Switch de gestión OOB'],
+  'R1-03': ['Nodo HCI P1-N03', 'Leaf P1-B'],
+  'R1-04': ['Patch panels', 'Reserva de almacenamiento'],
+  'R2-01': ['Nodo HCI P2-N01', 'Leaf P2-A'],
+  'R2-02': ['Nodo HCI P2-N02', 'Switch de gestión OOB'],
+  'R2-03': ['Nodo HCI P2-N03', 'Leaf P2-B'],
+  'R2-04': ['Patch panels', 'Reserva de almacenamiento'],
+  'R3-01': ['Nodo HCI P3-N01', 'Leaf P3-A'],
+  'R3-02': ['Nodo HCI P3-N02', 'Switch de gestión OOB'],
+  'R3-03': ['TrueNAS SCALE / Proxmox Backup Server (12 × 12 TB SAS)'],
+  'R3-04': ['Leaf P3-B', 'SIEM/IDS (Wazuh/Suricata)', 'Monitoreo (Zabbix/Grafana/DCIM)', 'Reserva DMZ/VPN'],
+};
+
+// Posiciones 0..2 de cada fila: rack, In-Row, rack (P-02). Fila A: t < 0; fila B: t > 0.
+const FILAS = [
+  { fila: 'A', t: [-1.80, -0.60], orden: ['01', 'CRAC-A', '02'] },
+  { fila: 'B', t: [0.60, 1.80], orden: ['03', 'CRAC-B', '04'] },
+];
+
+function equiposPetalo({ n, u, estado }) {
+  return FILAS.flatMap(({ fila, t, orden }) => orden.map((cod, i) => {
+    const s0 = PETALO.sPrimeraPosicion + i * RACK.ancho;
+    const esClima = cod.startsWith('CRAC');
+    const id = esClima ? `IR${n}-${fila}` : `R${n}-${cod}`;
+    return {
+      id,
+      tipo: esClima ? 'inrow' : 'rack',
+      fila, estado,
+      h: RACK.alto,
+      planta: rectLocal(u, s0, s0 + RACK.ancho, t[0], t[1]),
+      // dirección hacia la que mira el frente (pasillo frío)
+      frente: fila === 'A' ? [-u[1], u[0]] : [u[1], -u[0]],
+      contenido: esClima
+        ? ['In-Row ~7 kW variable (INC-07)']
+        : (CONTENIDO[id] ?? ['Reserva']),
+    };
+  }));
+}
+
+export const PETALOS = DEF_PETALOS.map((p) => ({
+  ...p,
+  id: `P${p.n}`,
+  planta: rectLocal(p.u, 0, PETALO.largo, -PETALO.ancho / 2, PETALO.ancho / 2),
+  conector: rectLocal(p.u, -CONECTOR.largo, 0, -CONECTOR.ancho / 2, CONECTOR.ancho / 2),
+  pasilloFrio: rectLocal(p.u, 1.20, 3.00, -0.60, 0.60),
+  pasillosCalientes: [
+    rectLocal(p.u, 1.20, 3.00, -2.70, -1.80),
+    rectLocal(p.u, 1.20, 3.00, 1.80, 2.70),
+  ],
+  equipos: equiposPetalo(p),
+}));
+
+// ---------- Locales (DEC-01, DEC-04, DEC-05) ----------
+// areaPlano: valor de P-01 contra el que se valida (null si no figura en el plano).
+export const LOCALES = [
+  { id: 'NUC', nombre: 'Núcleo octogonal', planta: OCTOGONO, areaPlano: 60 },
+  ...PETALOS.map((p) => ({ id: p.id, nombre: p.nombre, planta: p.planta, areaPlano: 45 })),
+  ...PETALOS.map((p) => ({ id: `C${p.n}`, nombre: `Conector ${p.id}`, planta: p.conector, areaPlano: null })),
+  { id: 'ALA_A', nombre: 'Ala técnica A (Oeste)', planta: rect(-10.66, -4.26, -2.5, 2.5), areaPlano: 32 },
+  { id: 'ALA_B', nombre: 'Ala técnica B (Este)', planta: rect(4.26, 10.66, -2.5, 2.5), areaPlano: 32 },
+  { id: 'COR', nombre: 'Corredor de acceso', planta: rect(-0.8, 0.8, -14, -APOTEMA), areaPlano: null }, // INC-04
+  { id: 'NOC', nombre: 'Centro de operaciones (NOC)', planta: rect(0.8, 4.8, -16.2, -9.2), areaPlano: 28 },
+  { id: 'ESC', nombre: 'Esclusa (mantrap)', planta: rect(-1.7, 0.8, -18, -14), areaPlano: 10 },
+];
+
+// Pares que comparten muro o vano; el resto debe quedar separado al menos 0.3 m.
+export const COLINDANTES = [
+  ['NUC', 'C1'], ['NUC', 'C2'], ['NUC', 'C3'], ['NUC', 'C4'],
+  ['P1', 'C1'], ['P2', 'C2'], ['P3', 'C3'], ['P4', 'C4'],
+  ['NUC', 'ALA_A'], ['NUC', 'ALA_B'], ['NUC', 'COR'],
+  ['COR', 'NOC'], ['COR', 'ESC'], ['NOC', 'ESC'],
+];
+
+// ---------- Puertas (DEC-12) ----------
+// pos: centro en planta; dir: dirección del muro que la contiene; locales: los que comunica.
+export const PUERTAS = [
+  ...PETALOS.flatMap((p) => {
+    const dir = [-p.u[1], p.u[0]];
+    return [
+      { id: `D-${p.id}`, pos: localAGlobal(p.u, 0, 0), dir, ancho: 1.20, locales: [`C${p.n}`, p.id] },
+      { id: `D-C${p.n}`, pos: localAGlobal(p.u, -CONECTOR.largo, 0), dir, ancho: 1.20, locales: ['NUC', `C${p.n}`] },
+    ];
+  }),
+  { id: 'D-COR', pos: [0, -APOTEMA], dir: [1, 0], ancho: 1.40, locales: ['NUC', 'COR'] },
+  { id: 'D-ESC-INT', pos: [0, -14], dir: [1, 0], ancho: 1.00, locales: ['COR', 'ESC'], enclavada: true },
+  { id: 'D-ESC-EXT', pos: [-0.45, -18], dir: [1, 0], ancho: 1.00, locales: ['ESC'], enclavada: true },
+  { id: 'D-NOC', pos: [0.8, -11.5], dir: [0, 1], ancho: 1.00, locales: ['COR', 'NOC'] },
+  { id: 'D-ALA-A', pos: [-7.46, -2.5], dir: [1, 0], ancho: 1.50, locales: ['ALA_A'] },
+  { id: 'D-ALA-B', pos: [7.46, -2.5], dir: [1, 0], ancho: 1.50, locales: ['ALA_B'] },
+];
+
+// ---------- Núcleo: fila de racks (DEC-09, INC-08, INC-09, INC-10) ----------
+export const NUCLEO = {
+  pasilloCaliente: rect(-1.2, 1.2, APOTEMA - 0.90, APOTEMA),
+  equipos: [
+    ['IR0-1', 'inrow', -1.05, 0.30, ['In-Row compacta (INC-08)']],
+    ['C-01', 'rack', -0.60, 0.60, ['ODF ISP-1', 'Spine-1', 'Border Leaf-1', 'NGFW-1 (activo)', 'Patch troncal OM4']],
+    ['C-02', 'rack', 0.00, 0.60, ['ODF ISP-2', 'Spine-2', 'Border Leaf-2', 'NGFW-2 (pasivo, HA)', 'Patch troncal OM4']],
+    ['C-03', 'rack', 0.60, 0.60, ['QDevice (QNetd)', 'Switch de gestión OOB', 'Consola KVM']],
+    ['IR0-2', 'inrow', 1.05, 0.30, ['In-Row compacta (INC-08)']],
+  ].map(([id, tipo, x, ancho, contenido]) =>
+    caja(id, tipo, x, APOTEMA - 0.90 - RACK.fondo / 2, ancho, RACK.fondo, RACK.alto,
+      { estado: 'activo', frente: [0, -1], contenido })),
+};
+
+// ---------- Alas técnicas (DEC-10) ----------
+const equiposAla = (letra, m) => [ // m = 1 (ala A) o -1 (ala B, espejo)
+  caja(`UPS-${letra}`, 'ups', -9.50 * m, 1.70, 0.60, 0.90, 2.0),
+  caja(`BAT-${letra}1`, 'bateria', -8.60 * m, 1.70, 0.60, 0.90, 2.0),
+  caja(`BAT-${letra}2`, 'bateria', -7.90 * m, 1.70, 0.60, 0.90, 2.0),
+  caja(`TD-${letra}`, 'tablero', -6.00 * m, 2.00, 1.20, 0.40, 2.0),
+  caja(`ATS-${letra}`, 'ats', -9.80 * m, -2.00, 0.80, 0.40, 1.6),
+];
+export const ALAS = { ALA_A: equiposAla('A', 1), ALA_B: equiposAla('B', -1) };
+
+// ---------- Exterior (DEC-06, DEC-11, INC-18, INC-20) ----------
+export const EXTERIOR = {
+  grupo: caja('GE', 'generador', -14, 0, 3.0, 6.0, 2.2),
+  tomaPortatil: caja('TGP', 'toma', -10.80, 1.0, 0.20, 0.80, 1.2),
+  camaras: [
+    { id: 'CR-1', pos: [0, 12] },
+    { id: 'CR-2', pos: [-4, -18] },
+  ],
+  envolvente: { x0: -18, x1: 15, y0: -20, y1: 15, radio: 3 },
+};
+
+// ---------- Colores (DD-01 §6) ----------
+export const COLORES = {
+  nucleo: 0x1f3a5f,
+  rack: 0x374151,
+  reserva: 0xd69e2e,
+  inrow: 0x7ec8f2,
+  pasilloFrio: 0x3fd0d4,
+  pasilloCaliente: 0xf28b8b,
+  rutaA: 0xc53030,
+  rutaB: 0x2f855a,
+  fibra: 0xf2c200,
+};
