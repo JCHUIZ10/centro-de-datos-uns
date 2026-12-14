@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.7 (0.2 aprobada; DEC-10 a DEC-17 propuestas) · **Fecha:** 2026-12-14
+**Versión:** 0.8 (0.2 aprobada; DEC-10 a DEC-17 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -304,9 +304,9 @@ Ocho puntos de interés que el visitante busca en el recorrido libre. Cada ficha
 | Control biométrico | Esclusa, puerta interior | INC-04 |
 | Toma para generador portátil | Exterior, pared oeste del ala A | INC-20 |
 
----
-
 Al completar las 10 salas o los 8 puntos el recorrido felicita al visitante, y al completar ambos muestra una tarjeta final con el tiempo empleado.
+
+---
 
 ## 6. Convenciones del modelo 3D
 
@@ -350,7 +350,7 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 2. Elegir en el Pétalo 4 entre las dos configuraciones de INC-07 (antes de su puesta en servicio).
 3. Actualizar la memoria de cálculo con la capacidad de las unidades In-Row.
 4. Registrar en la matriz E-03 el riesgo del grupo electrógeno único.
-5. Actualizar los planos P-01, P-02, P-03, P-04, P-11 y P-12 según la columna "Actualizar" de la sección 4.
+5. Actualizar los planos P-01, P-02, P-03, P-04, P-11 y P-12 según la columna "Actualizar" de la sección 4 (lista en [LC-01](LC-01_Cambios_a_Planos.md)).
 
 ## 8. Control de cambios
 
@@ -363,3 +363,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 | 0.5 | 2026-12-14 | Se agrega DEC-14 (parámetros del recorrido virtual), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.6 | 2026-12-14 | Se agregan DEC-15 (mobiliario del NOC) y DEC-16 (posiciones en U), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.7 | 2026-12-14 | Se agrega DEC-17 (puntos de interés de la inspección técnica), como propuesta | Equipo de infraestructura |
+| 0.8 | 2026-12-14 | Cierre del modelo 3D: se agregan LC-01 (cambios pendientes en planos) y las capturas en `design/capturas/`. Sin cambios de diseño | Equipo de infraestructura |

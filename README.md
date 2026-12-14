@@ -64,3 +64,8 @@ En **Capas**: flujo de aire, rutas eléctricas A y B, fibra, seguridad e incendi
 ```
 node modelo3d/tools/validar.mjs
 ```
+
+## Documentos de cierre
+
+- [Cambios pendientes en los planos](design/LC-01_Cambios_a_Planos.md)
+- [Capturas del modelo para el informe](design/capturas/)
