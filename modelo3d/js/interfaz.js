@@ -45,18 +45,18 @@ export function crearUbicacion(lugar, anuncio, progreso) {
     void anuncio.offsetWidth; // reinicia la animación
     anuncio.classList.add('ver');
   }
-  const aviso = (nuevo, texto) => (!nuevo ? '' : progreso.completa() ? '¡Inspección completa!' : texto);
   return {
     entrar(id, contar) {
       actual = id;
       contando = contar;
       const nueva = contar && progreso.visitar(id);
       chip();
-      anunciar(nombreSala(id), aviso(nueva, `¡Nueva sala! ${progreso.salas.size}/${progreso.totalSalas}`));
+      anunciar(nombreSala(id), nueva ? `¡Nueva sala! ${progreso.salas.size}/${progreso.totalSalas}` : '');
+      return nueva;
     },
     hallazgo(punto) {
       chip();
-      anunciar(punto.nombre, aviso(true, `¡Punto encontrado! ${progreso.puntos.size}/${progreso.totalPuntos}`));
+      anunciar(punto.nombre, `¡Punto encontrado! ${progreso.puntos.size}/${progreso.totalPuntos}`);
     },
     reiniciar() { this.entrar(actual, contando); },
   };

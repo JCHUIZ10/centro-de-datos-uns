@@ -1,6 +1,13 @@
 // Zumbido de sala de equipos generado con Web Audio (sin archivos). Solo arranca tras un gesto del usuario.
 const SALA_EQUIPOS = /^(NUC|P\d|ALA_)/;
 
+// [frecuencia Hz, inicio s, duración s]
+const NOTAS = {
+  hallazgo: [[880, 0, 0.18]],
+  meta: [[659, 0, 0.25], [988, 0.16, 0.45]],
+  final: [[523, 0, 0.25], [659, 0.18, 0.25], [784, 0.36, 0.25], [1047, 0.54, 0.9]],
+};
+
 export function crearSonido() {
   let ctx = null, ganancia = null;
   let silencio = false, activo = false, sala = null;
@@ -42,6 +49,23 @@ export function crearSonido() {
     },
     detener() { activo = false; ajustar(); },
     lugar(id) { sala = id; ajustar(); },
+    /** Tono corto: 'hallazgo' (sala o punto nuevo), 'meta' (una lista completa) o 'final'. */
+    aviso(tipo) {
+      if (!ctx || silencio) return;
+      NOTAS[tipo].forEach(([frecuencia, inicio, largo]) => {
+        const t = ctx.currentTime + inicio;
+        const nota = ctx.createOscillator();
+        const vol = ctx.createGain();
+        nota.type = 'triangle';
+        nota.frequency.value = frecuencia;
+        vol.gain.setValueAtTime(0, t);
+        vol.gain.linearRampToValueAtTime(tipo === 'hallazgo' ? 0.08 : 0.16, t + 0.02);
+        vol.gain.exponentialRampToValueAtTime(0.001, t + largo);
+        nota.connect(vol).connect(ctx.destination);
+        nota.start(t);
+        nota.stop(t + largo);
+      });
+    },
     alternar() { silencio = !silencio; ajustar(); return silencio; },
     get estado() { return ctx?.state ?? 'sin iniciar'; },
   };

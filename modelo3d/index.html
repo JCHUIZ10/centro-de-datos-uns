@@ -17,6 +17,8 @@
 <div id="lugar" hidden></div>
 <div id="anuncio" aria-live="polite"></div>
 <div id="ayudas" hidden></div>
+<div id="logro" role="status" hidden></div>
+<div id="logro-final" role="dialog" aria-label="Recorrido completo" hidden></div>
 <canvas id="mapa" width="680" height="680" hidden aria-label="Mapa con tu posición"></canvas>
 <aside id="ficha" hidden aria-label="Ficha del equipo"></aside>
 <div id="flotantes" hidden>
@@ -84,6 +86,7 @@
   import { crearPuntos, crearProgreso, crearResaltado } from './js/puntos.js';
   import { crearJoystick } from './js/joystick.js';
   import { crearSonido } from './js/sonido.js';
+  import { crearLogros } from './js/logros.js';
   import { PARADAS } from './js/paradas.js';
   import { crearCapas } from './js/capas.js';
 
@@ -148,7 +151,11 @@
   const tactil = matchMedia('(pointer: coarse)').matches;
   const paseo = crearRecorrido({
     arq, eq, lienzo: renderer.domElement, minimapa: $('mapa'), alClic: (e) => elegir(e),
-    alCambiarLugar: (id) => { sonido.lugar(id); ubicacion.entrar(id, modoActual === 'libre'); },
+    alCambiarLugar: (id) => {
+      sonido.lugar(id);
+      const nueva = ubicacion.entrar(id, modoActual === 'libre');
+      celebrar(nueva);
+    },
     niebla: () => (modoActual === 'libre' ? progreso : null),
     alCambiarParada: (i, p) => guia.parada(i, p),
   });
@@ -157,6 +164,15 @@
   const mostrarAyudas = crearAyudas($('ayudas'), tactil);
   const ubicacion = crearUbicacion($('lugar'), $('anuncio'), progreso);
   crearJoystick($('joystick'), (avance, lateral) => paseo.empujar(avance, lateral));
+  const logros = crearLogros({
+    cartel: $('logro'), final: $('logro-final'), progreso, sonido,
+    puede: () => modoActual === 'libre' && $('inicio').hidden && !document.body.classList.contains('presentador'),
+    alSeguir: () => { if (!tactil) paseo.capturar(); },
+    alVerLista: () => verLista(),
+    alReiniciar: () => reiniciar(),
+  });
+  // Si el descubrimiento completa una meta suena la felicitación; si no, un tono corto
+  const celebrar = (nuevo) => { if (!logros.revisar() && nuevo) sonido.aviso('hallazgo'); };
 
   const capas = crearCapas({ arq, eq, ficha: $('ficha') });
   let andando = false, modoActual = 'aerea';
@@ -182,6 +198,7 @@
     if (dato.tipo === 'punto' && modoActual === 'libre' && progreso.hallar(dato.id)) {
       puntos.marcar(progreso.puntos);
       ubicacion.hallazgo(dato);
+      celebrar(true);
     }
     return true;
   }
@@ -221,6 +238,7 @@
     const valor = nuevo !== 'aerea';
     andando = valor;
     capas.cerrar();
+    logros.ocultar();
     $('panel').hidden = valor;
     $('mapa').hidden = $('flotantes').hidden = $('lugar').hidden = !valor;
     $('guia').hidden = nuevo !== 'guiada';
@@ -266,6 +284,7 @@
     sonido.iniciar();
     if (modoActual === 'guiada') { guia.reproducir(); return; }
     mostrarAyudas();
+    logros.revisar(); // pudo quedar pendiente
     if (!tactil) paseo.capturar();
   };
   const alPulsar = (id, accion) => { $(id).onclick = () => { $(id).blur(); accion(); }; };
@@ -280,13 +299,14 @@
   alPulsar('ayuda', mostrarAyudas);
   function verLista() {
     verCapas(false);
-    mostrarLista($('ficha'), progreso, () => {
-      progreso.reiniciar();
-      puntos.marcar(progreso.puntos);
-      ubicacion.reiniciar();
-      verLista();
-    });
+    mostrarLista($('ficha'), progreso, () => { reiniciar(); verLista(); });
     $('ayudas').hidden = true;
+  }
+  function reiniciar() {
+    progreso.reiniciar();
+    logros.reiniciar();
+    puntos.marcar(progreso.puntos);
+    ubicacion.reiniciar(); // la sala actual vuelve a contar
   }
   alPulsar('lista', verLista);
   alPulsar('sonido', () => {
@@ -300,10 +320,20 @@
     try { localStorage.setItem('cduns-calidad', preferencia); } catch { /* sin almacenamiento */ }
     calidad(preferencia === 'baja');
   };
+  // Solo para pruebas: descomentar para que Shift+O complete las salas y Shift+P los puntos
+  // addEventListener('keydown', async (e) => {
+  //   if (!e.shiftKey || e.repeat || !['KeyO', 'KeyP'].includes(e.code)) return;
+  //   const { LOCALES, PUNTOS } = await import('./js/config.js');
+  //   if (e.code === 'KeyO') LOCALES.forEach((l) => progreso.visitar(l.id)); // los conectores se ignoran solos
+  //   else PUNTOS.forEach((p) => progreso.hallar(p.id));
+  //   puntos.marcar(progreso.puntos);
+  //   ubicacion.reiniciar(); // actualiza el contador en pantalla
+  //   celebrar(true);
+  // });
   // Modo presentador (H) y salto a las paradas (1 a 9, 0 y -)
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !$('inicio').hidden) return;
-    if (e.code === 'KeyH') { document.body.classList.toggle('presentador'); return; }
+    if (e.code === 'KeyH') { document.body.classList.toggle('presentador'); logros.revisar(); return; }
     const n = '1234567890-'.indexOf(e.key);
     if (e.key.length !== 1 || n < 0 || n >= PARADAS.length) return;
     if (modoActual === 'guiada') paseo.irA(n, false);
@@ -384,6 +414,7 @@
       }
     }
     eq.parpadear(tiempo);
+    if (!document.hidden) logros.paso(Math.min(real, 0.5));
     puntos.grupo.visible = andando && !document.body.classList.contains('presentador');
     paseo.paso(dt);
     if ($('inicio').hidden) guia.paso(dt, !$('ficha').hidden); // con una ficha abierta, la visita espera

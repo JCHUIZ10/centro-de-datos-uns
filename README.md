@@ -38,6 +38,8 @@ En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (sal
 
 En el recorrido libre hay que visitar las 10 salas y abrir los 8 puntos **i** (DEC-17). El botón **✔** muestra la lista y permite reiniciar; el avance se guarda en el navegador. El minimapa muestra en gris lo no visitado y se amplía con un clic o la tecla **M**. Lo que se apunta se ilumina.
 
+Al completar las salas o los puntos aparece una felicitación con sonido; al completar ambos, una tarjeta final con el tiempo empleado. Cada una sale una sola vez y **Reiniciar** la vuelve a activar. No aparecen en la visita guiada ni con la interfaz oculta (**H**).
+
 ### Acceso a las alas y rutas A/B
 
 Las **alas técnicas** no tienen puerta desde el núcleo (DD-01 §5.5): se entra **por fuera**, por la puerta de su pared sur, rodeando por el oeste (ala A) o por el este (ala B). **Ruta A** (rojo) y **ruta B** (verde) son las dos alimentaciones eléctricas independientes de cada rack (2N).

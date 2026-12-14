@@ -306,6 +306,8 @@ Ocho puntos de interés que el visitante busca en el recorrido libre. Cada ficha
 
 ---
 
+Al completar las 10 salas o los 8 puntos el recorrido felicita al visitante, y al completar ambos muestra una tarjeta final con el tiempo empleado.
+
 ## 6. Convenciones del modelo 3D
 
 - **Estilo esquemático:** volúmenes y colores, no fotorrealismo. Los colores siguen la leyenda de los planos.

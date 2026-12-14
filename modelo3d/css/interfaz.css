@@ -71,6 +71,22 @@ body > #capas div { flex-direction: column; align-items: flex-start; }
 .lista { list-style: none; margin: 6px 0; padding: 0; }
 .lista li { padding: 2px 0; }
 
+/* Felicitaciones */
+#logro { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); width: max-content; max-width: min(440px, 92vw); box-sizing: border-box; padding: 10px 16px; text-align: center;
+         background: #065f46; color: #fff; border: 2px solid #fde68a; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35); pointer-events: none; z-index: 3; }
+#logro b, #logro span { display: block; }
+#logro span { margin-top: 4px; font-size: 13px; color: #fde68a; }
+#logro-final { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; background: rgba(17,24,39,.6); z-index: 6; }
+#logro[hidden], #logro-final[hidden] { display: none; }
+body:has(#logro-final:not([hidden])) #anuncio { visibility: hidden; }
+#logro-final .tarjeta { position: relative; max-width: 380px; padding: 18px 20px; text-align: center; background: #fff; color: #111827; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+#logro-final h2 { margin: 0 0 8px; font-size: 22px; }
+#logro-final p { margin: 8px 0; }
+#logro-final button { margin: 4px; min-height: 40px; padding: 0 14px; }
+#logro-final i { position: absolute; top: -16px; width: 8px; height: 14px; animation: confeti 2s ease-in forwards; }
+@keyframes confeti { to { transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { #logro-final i { display: none; } }
+
 /* Modo presentador (H): solo la escena */
 body.presentador > :not(canvas), body.presentador #mapa { display: none !important; }
 
