@@ -28,6 +28,12 @@ Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funcio
 
 Botón **Recorrer**. Se camina con WASD o las flechas (Shift para ir rápido) y se mira arrastrando; un clic captura el mouse y Esc lo libera. **Siguiente** y **Anterior** llevan por las paradas guiadas.
 
+Al empezar salen bloques de ayuda que se cierran uno a uno (**Ayuda** los vuelve a mostrar). Cada ambiente se anuncia al entrar y un contador lleva los lugares descubiertos.
+
+## Capas y fichas
+
+En **Capas**: flujo de aire, rutas eléctricas A y B, fibra, seguridad e incendio, y expansión del año 5. Un clic sobre un rack o equipo abre su ficha.
+
 ## Validar la geometría
 
 ```

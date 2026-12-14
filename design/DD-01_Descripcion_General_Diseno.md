@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.5 (0.2 aprobada; DEC-10 a DEC-14 propuestas) · **Fecha:** 2026-12-14
+**Versión:** 0.6 (0.2 aprobada; DEC-10 a DEC-16 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -274,6 +274,25 @@ En el Pétalo 4 las canalizaciones quedan previstas, sin equipos.
 
 ---
 
+### 5.12 Mobiliario del NOC (DEC-15, propuesta)
+
+Muro de video de 3.6 m en la pared este, con contenido solo ilustrativo (DCIM, Zabbix, Wazuh), y 2 puestos de operador de 1.60 × 0.80 m orientados hacia él.
+
+### 5.13 Posición de los equipos en cada rack (DEC-16, propuesta)
+
+| Rack | Posiciones (U) |
+|---|---|
+| Nodos HCI | Leaf u OOB en U42 · patch panel en U40 · nodo en U25–26 · reserva de expansión en U15–24 |
+| R1-04, R2-04 | Fibra OM4 en U42 · Cat 6A en U41 · reserva en U15–24 |
+| R3-03 | Patch en U40 · TrueNAS/PBS en U25–26 · reserva de discos en U15–24 |
+| R3-04 | Leaf en U42 · patch en U40 · SIEM/IDS en U27–28 · monitoreo en U24–25 · reserva DMZ/VPN en U15–20 |
+| C-01, C-02 | ODF en U41–42 · patch troncal en U39–40 · Spine en U36 · Border Leaf en U34 · NGFW en U29–30 |
+| C-03 | OOB en U42 · patch en U40 · QDevice en U30 · KVM en U20 |
+
+El resto lleva paneles ciegos. En el año 5 el modelo muestra el Pétalo 4 con 4 racks y 2 unidades In-Row (opción de 2 × ≥20 kW de INC-07, aún por decidir).
+
+---
+
 ## 6. Convenciones del modelo 3D
 
 - **Estilo esquemático:** volúmenes y colores, no fotorrealismo. Los colores siguen la leyenda de los planos.
@@ -327,3 +346,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 | 0.3 | 2026-12-14 | Se agregan DEC-10 (equipos de las alas), DEC-11 (envolvente) y DEC-12 (muros y puertas), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.4 | 2026-12-14 | Se agrega DEC-13 (trazado de canalizaciones), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
 | 0.5 | 2026-12-14 | Se agrega DEC-14 (parámetros del recorrido virtual), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
+| 0.6 | 2026-12-14 | Se agregan DEC-15 (mobiliario del NOC) y DEC-16 (posiciones en U), como propuesta | Equipo de infraestructura (con apoyo de Claude) |

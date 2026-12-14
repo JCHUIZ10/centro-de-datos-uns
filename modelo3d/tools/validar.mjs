@@ -1,10 +1,11 @@
 // Chequeo geométrico de js/config.js. Uso: node modelo3d/tools/validar.mjs
 import {
-  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS,
+  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS, NOC_MOBILIARIO,
 } from '../js/config.js';
 import { tramosDeMuro } from '../js/muros.js';
 import { obstaculosFijos, mover, RADIO } from '../js/colisiones.js';
 import { PARADAS } from '../js/paradas.js';
+import { ELEVACIONES } from '../js/elevaciones.js';
 
 const EPS = 0.006; // tolerancia por el redondeo de medidas (6 mm)
 let errores = 0;
@@ -71,6 +72,7 @@ const grupos = [
   ...PETALOS.map((p) => [p.id, p.equipos]),
   ['NUC', NUCLEO.equipos],
   ...Object.entries(ALAS),
+  ['NOC', [NOC_MOBILIARIO.videowall, ...NOC_MOBILIARIO.puestos]],
 ];
 for (const [id, equipos] of grupos) {
   for (const e of equipos) {
@@ -148,6 +150,19 @@ for (const p of PARADAS) {
   }
 }
 exigir(mover([0, -1.5], [8, 0], fijos)[0] < 4.26, 'colisión: se atraviesa el muro del núcleo');
+
+// 9. Elevaciones: cada rack instalado tiene la suya, sin U repetidas, con las cantidades de DD-01
+const instalados = [...PETALOS.flatMap((p) => p.equipos), ...NUCLEO.equipos]
+  .filter((e) => e.tipo === 'rack' && e.estado === 'activo');
+exigir(instalados.map((e) => e.id).sort().join() === Object.keys(ELEVACIONES).sort().join(), 'racks sin elevación');
+for (const [id, items] of Object.entries(ELEVACIONES)) {
+  const usadas = items.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i));
+  exigir(new Set(usadas).size === usadas.length && usadas.every((u) => u >= 1 && u <= 42), `${id}: U inválidas`);
+}
+const cuenta = (re) => Object.values(ELEVACIONES).flat().filter(([, , n]) => re.test(n)).length;
+exigir(cuenta(/^Nodo HCI/) === 8, `nodos HCI: ${cuenta(/^Nodo HCI/)}`);
+exigir(cuenta(/Leaf/) === 8, `leaf: ${cuenta(/Leaf/)}`);
+exigir(cuenta(/^Spine/) === 2, `spine: ${cuenta(/^Spine/)}`);
 
 console.log(`${revisados} comprobaciones, ${errores} errores`);
 process.exit(errores ? 1 : 0);

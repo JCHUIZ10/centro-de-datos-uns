@@ -66,22 +66,6 @@ const DEF_PETALOS = [
   { n: 4, u: [DIAG, -DIAG], nombre: 'Pétalo 4 — Reserva modular', estado: 'reserva' },
 ];
 
-// Contenido por rack: DD-01 §5.6 (INC-11, INC-12, INC-14). Las posiciones en U se definen en la etapa 6.
-const CONTENIDO = {
-  'R1-01': ['Nodo HCI P1-N01', 'Leaf P1-A'],
-  'R1-02': ['Nodo HCI P1-N02', 'Switch de gestión OOB'],
-  'R1-03': ['Nodo HCI P1-N03', 'Leaf P1-B'],
-  'R1-04': ['Patch panels', 'Reserva de almacenamiento'],
-  'R2-01': ['Nodo HCI P2-N01', 'Leaf P2-A'],
-  'R2-02': ['Nodo HCI P2-N02', 'Switch de gestión OOB'],
-  'R2-03': ['Nodo HCI P2-N03', 'Leaf P2-B'],
-  'R2-04': ['Patch panels', 'Reserva de almacenamiento'],
-  'R3-01': ['Nodo HCI P3-N01', 'Leaf P3-A'],
-  'R3-02': ['Nodo HCI P3-N02', 'Switch de gestión OOB'],
-  'R3-03': ['TrueNAS SCALE / Proxmox Backup Server (12 × 12 TB SAS)'],
-  'R3-04': ['Leaf P3-B', 'SIEM/IDS (Wazuh/Suricata)', 'Monitoreo (Zabbix/Grafana/DCIM)', 'Reserva DMZ/VPN'],
-};
-
 // Posiciones 0..2 de cada fila: rack, In-Row, rack (P-02). Fila A: t < 0; fila B: t > 0.
 const FILAS = [
   { fila: 'A', t: [-1.80, -0.60], orden: ['01', 'CRAC-A', '02'] },
@@ -101,9 +85,6 @@ function equiposPetalo({ n, u, estado }) {
       planta: rectLocal(u, s0, s0 + RACK.ancho, t[0], t[1]),
       // dirección hacia la que mira el frente (pasillo frío)
       frente: fila === 'A' ? [-u[1], u[0]] : [u[1], -u[0]],
-      contenido: esClima
-        ? ['In-Row ~7 kW variable (INC-07)']
-        : (CONTENIDO[id] ?? ['Reserva']),
     };
   }));
 }
@@ -164,14 +145,14 @@ export const PUERTAS = [
 export const NUCLEO = {
   pasilloCaliente: rect(-1.2, 1.2, APOTEMA - 0.90, APOTEMA),
   equipos: [
-    ['IR0-1', 'inrow', -1.05, 0.30, ['In-Row compacta (INC-08)']],
-    ['C-01', 'rack', -0.60, 0.60, ['ODF ISP-1', 'Spine-1', 'Border Leaf-1', 'NGFW-1 (activo)', 'Patch troncal OM4']],
-    ['C-02', 'rack', 0.00, 0.60, ['ODF ISP-2', 'Spine-2', 'Border Leaf-2', 'NGFW-2 (pasivo, HA)', 'Patch troncal OM4']],
-    ['C-03', 'rack', 0.60, 0.60, ['QDevice (QNetd)', 'Switch de gestión OOB', 'Consola KVM']],
-    ['IR0-2', 'inrow', 1.05, 0.30, ['In-Row compacta (INC-08)']],
-  ].map(([id, tipo, x, ancho, contenido]) =>
+    ['IR0-1', 'inrow', -1.05, 0.30],
+    ['C-01', 'rack', -0.60, 0.60],
+    ['C-02', 'rack', 0.00, 0.60],
+    ['C-03', 'rack', 0.60, 0.60],
+    ['IR0-2', 'inrow', 1.05, 0.30],
+  ].map(([id, tipo, x, ancho]) =>
     caja(id, tipo, x, APOTEMA - 0.90 - RACK.fondo / 2, ancho, RACK.fondo, RACK.alto,
-      { estado: 'activo', frente: [0, -1], contenido })),
+      { estado: 'activo', frente: [0, -1] })),
 };
 
 // ---------- Alas técnicas (DEC-10) ----------
@@ -183,6 +164,22 @@ const equiposAla = (letra, m) => [ // m = 1 (ala A) o -1 (ala B, espejo)
   caja(`ATS-${letra}`, 'ats', -9.80 * m, -2.00, 0.80, 0.40, 1.6),
 ];
 export const ALAS = { ALA_A: equiposAla('A', 1), ALA_B: equiposAla('B', -1) };
+
+// ---------- Mobiliario del NOC (DEC-15) ----------
+export const NOC_MOBILIARIO = {
+  videowall: caja('NOC-VW', 'videowall', 4.66, -12.7, 0.12, 3.6, 2.4),
+  puestos: [
+    caja('NOC-1', 'puesto', 2.9, -11.4, 0.8, 1.6, 0.75),
+    caja('NOC-2', 'puesto', 2.9, -13.9, 0.8, 1.6, 0.75),
+  ],
+};
+
+// ---------- Cargas (P-11, P-12) ----------
+export const CARGAS = {
+  0: { ti: 12.20, kva: 13.56, tr: 3.47 },
+  5: { ti: 30.50, kva: 33.89, tr: 8.67 },
+  upsUtilKva: 40, // INC-19
+};
 
 // ---------- Exterior (DEC-06, DEC-11, INC-18, INC-20) ----------
 export const EXTERIOR = {

@@ -1,7 +1,7 @@
 // Equipamiento: racks, In-Row, contenciones, energía, grupo electrógeno y canalizaciones.
 import * as THREE from 'three';
 import {
-  ALTURAS, PETALOS, NUCLEO, ALAS, EXTERIOR, RUTAS, COTAS_RUTA, COLORES, localAGlobal,
+  ALTURAS, PETALOS, NUCLEO, ALAS, EXTERIOR, RUTAS, NOC_MOBILIARIO, COTAS_RUTA, COLORES, localAGlobal,
 } from './config.js';
 import { prisma, formaDe, barra, rotulo } from './escena.js';
 
@@ -39,11 +39,44 @@ function frontal(tipo) {
   return t;
 }
 
+/** Imagen ilustrativa del muro de video: no muestra datos reales. */
+function tablero() {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b1220';
+  g.fillRect(0, 0, 768, 256);
+  ['DCIM · Energía y clima', 'Zabbix · Infraestructura', 'Wazuh · Seguridad'].forEach((titulo, i) => {
+    const x = 12 + i * 252;
+    g.fillStyle = '#1f2a44';
+    g.fillRect(x, 12, 240, 232);
+    g.fillStyle = '#e5e7eb';
+    g.font = '600 20px system-ui, sans-serif';
+    g.fillText(titulo, x + 10, 40);
+    [0.5, 0.8, 0.35, 0.65, 0.55, 0.75].forEach((v, k) => {
+      g.fillStyle = ['#38bdf8', '#34d399', '#fbbf24'][i];
+      g.fillRect(x + 16 + k * 36, 200 - v * 130, 24, v * 130);
+    });
+    g.fillStyle = '#94a3b8';
+    g.font = '16px system-ui, sans-serif';
+    g.fillText('Vista ilustrativa', x + 10, 232);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function crearEquipos() {
   const grupo = new THREE.Group();
   const codigos = new THREE.Group();
   const correderas = [];
   grupo.add(codigos);
+  const seleccionables = []; // equipos que abren ficha al hacer clic
+  const reserva = new THREE.Group(); // Pétalo 4 en el año 0
+  const anio5 = new THREE.Group();   // Pétalo 4 equipado
+  anio5.visible = false;
+  grupo.add(reserva, anio5);
 
   const mat = {
     rack: mate(0x374151), inrow: mate(COLORES.inrow), frenteRack: mate(0xffffff, { map: frontal('rack') }),
@@ -65,7 +98,7 @@ export function crearEquipos() {
   }
 
   /** Rack o unidad In-Row orientado según la dirección de su frente. */
-  function gabinete(e) {
+  function gabinete(e, padre = grupo, conEtiqueta = true) {
     const [fx, fy] = e.frente;
     const [rx, ry] = [-fy, fx]; // derecha de quien mira el frente
     const cx = e.planta.reduce((s, p) => s + p[0], 0) / 4;
@@ -100,35 +133,42 @@ export function crearEquipos() {
         g.add(caja(0.05, 0.03, 0.1, e.h - 0.1, mat.pduB, x, fondo / 2 + 0.015));
       }
     }
-    grupo.add(g);
-    etiqueta(e.id, cx, cy, Z0 + e.h + 0.25);
+    padre.add(g);
+    seleccionables.push(g);
+    if (conEtiqueta) etiqueta(e.id, cx, cy, Z0 + e.h + 0.25);
   }
 
-  const losa = (planta, z, espesor, material) => grupo.add(prisma(formaDe(planta), z, z + espesor, material));
+  const losa = (planta, z, espesor, material, padre = grupo) => padre.add(prisma(formaDe(planta), z, z + espesor, material));
 
   /** Puerta corredera de dos hojas en un extremo del confinamiento. */
-  function corredera(a, b) {
+  function corredera(a, b, padre = grupo) {
     const medio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const hojas = [[a, medio, a], [medio, b, b]].map(([p, q, extremo]) => {
       const malla = barra(p, q, 0.04, Z0, ALTURAS.techoConfinamiento, mat.vidrio, -0.02);
-      grupo.add(malla);
+      padre.add(malla);
       return { malla, desliza: [extremo[0] - medio[0], extremo[1] - medio[1]] }; // se abre hacia afuera
     });
     const ancho = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    correderas.push({ hojas, centro: medio, ancho, dir: [(b[0] - a[0]) / ancho, (b[1] - a[1]) / ancho] });
-    grupo.add(barra(a, b, 0.07, ALTURAS.techoConfinamiento, ALTURAS.techoConfinamiento + 0.08, mat.marco));
+    correderas.push({ padre, hojas, centro: medio, ancho, dir: [(b[0] - a[0]) / ancho, (b[1] - a[1]) / ancho] });
+    padre.add(barra(a, b, 0.07, ALTURAS.techoConfinamiento, ALTURAS.techoConfinamiento + 0.08, mat.marco));
   }
 
   for (const p of PETALOS) {
-    p.equipos.forEach(gabinete);
-    if (p.estado !== 'activo') continue;
-    losa(p.pasilloFrio, Z0 + 0.002, 0.004, mat.frio);
-    for (const h of p.pasillosCalientes) losa(h, Z0 + 0.002, 0.004, mat.caliente);
-    losa(p.pasilloFrio, ALTURAS.techoConfinamiento, 0.04, mat.techoFrio); // CAC
-    for (const s of [1.2, 3.0]) corredera(localAGlobal(p.u, s, -0.6), localAGlobal(p.u, s, 0.6));
+    const futuro = p.estado !== 'activo';
+    const padre = futuro ? anio5 : grupo;
+    for (const e of p.equipos) {
+      if (futuro) {
+        gabinete(e, reserva);
+        gabinete({ ...e, estado: 'activo' }, anio5, false);
+      } else gabinete(e);
+    }
+    losa(p.pasilloFrio, Z0 + 0.002, 0.004, mat.frio, padre);
+    for (const h of p.pasillosCalientes) losa(h, Z0 + 0.002, 0.004, mat.caliente, padre);
+    losa(p.pasilloFrio, ALTURAS.techoConfinamiento, 0.04, mat.techoFrio, padre); // CAC
+    for (const s of [1.2, 3.0]) corredera(localAGlobal(p.u, s, -0.6), localAGlobal(p.u, s, 0.6), padre);
   }
 
-  NUCLEO.equipos.forEach(gabinete);
+  NUCLEO.equipos.forEach((e) => gabinete(e));
   const hac = NUCLEO.pasilloCaliente;
   losa(hac, Z0 + 0.002, 0.004, mat.caliente);
   losa(hac, ALTURAS.techoConfinamiento, 0.04, mat.techoCaliente);
@@ -145,14 +185,20 @@ export function crearEquipos() {
   };
   for (const e of Object.values(ALAS).flat()) {
     const c = bbox(e.planta);
-    grupo.add(caja(c.dx - 0.02, c.dy, Z0, Z0 + e.h, mat[e.tipo], c.x, c.y));
+    const m = caja(c.dx - 0.02, c.dy, Z0, Z0 + e.h, mat[e.tipo], c.x, c.y);
+    m.userData = { equipo: e };
+    seleccionables.push(m);
+    grupo.add(m);
     etiqueta(e.id, c.x, c.y, Z0 + e.h + 0.25);
   }
 
   // Grupo electrógeno, tanque, toma portátil y cámaras ISP
   const ge = bbox(EXTERIOR.grupo.planta);
   grupo.add(caja(ge.dx, ge.dy, 0, 0.2, mat.camara, ge.x, ge.y));
-  grupo.add(caja(1.8, 3.6, 0.2, 2.2, mat.generador, ge.x, ge.y + 0.9));
+  const motor = caja(1.8, 3.6, 0.2, 2.2, mat.generador, ge.x, ge.y + 0.9);
+  motor.userData = { equipo: EXTERIOR.grupo };
+  seleccionables.push(motor);
+  grupo.add(motor);
   grupo.add(caja(2.2, 1.6, 0.2, 1.3, mat.oscuro, ge.x, ge.y - 2.0));
   etiqueta('Grupo 150 kVA', ge.x, ge.y, 2.8);
   const toma = bbox(EXTERIOR.tomaPortatil.planta);
@@ -161,6 +207,25 @@ export function crearEquipos() {
   for (const { id, pos: [x, y] } of EXTERIOR.camaras) {
     grupo.add(caja(0.8, 0.8, 0, 0.15, mat.camara, x, y));
     etiqueta(`${id} (ISP)`, x, y, 0.8);
+  }
+
+  // NOC: muro de video y puestos de operador (DEC-15)
+  const vw = bbox(NOC_MOBILIARIO.videowall.planta);
+  grupo.add(caja(vw.dx, vw.dy, Z0 + 1.1, Z0 + 2.4, mat.oscuro, vw.x, vw.y));
+  const pantalla = new THREE.Mesh(
+    new THREE.PlaneGeometry(vw.dy - 0.1, 1.2), new THREE.MeshBasicMaterial({ map: tablero() }),
+  );
+  pantalla.rotation.set(Math.PI / 2, -Math.PI / 2, 0); // vertical, mirando al oeste
+  pantalla.position.set(vw.x - vw.dx / 2 - 0.005, vw.y, Z0 + 1.75);
+  grupo.add(pantalla);
+  for (const p of NOC_MOBILIARIO.puestos) {
+    const c = bbox(p.planta);
+    grupo.add(caja(c.dx, c.dy, Z0 + 0.7, Z0 + p.h, mat.marco, c.x, c.y));
+    for (const k of [-1, 1]) grupo.add(caja(c.dx - 0.1, 0.05, Z0, Z0 + 0.7, mat.oscuro, c.x, c.y + k * (c.dy / 2 - 0.05)));
+    for (const k of [-0.35, 0.35]) grupo.add(caja(0.05, 0.55, Z0 + 0.85, Z0 + 1.2, mat.oscuro, c.x + 0.2, c.y + k));
+    grupo.add(caja(0.45, 0.45, Z0 + 0.4, Z0 + 0.48, mat.rack, c.x - 0.7, c.y)); // silla
+    grupo.add(caja(0.06, 0.45, Z0 + 0.48, Z0 + 0.95, mat.rack, c.x - 0.9, c.y));
+    grupo.add(caja(0.08, 0.08, Z0, Z0 + 0.4, mat.oscuro, c.x - 0.7, c.y));
   }
 
   // Canalizaciones
@@ -180,5 +245,5 @@ export function crearEquipos() {
     grupo.add(g);
   }
 
-  return { grupo, codigos, correderas, rutas };
+  return { grupo, codigos, correderas, rutas, seleccionables, reserva, anio5 };
 }

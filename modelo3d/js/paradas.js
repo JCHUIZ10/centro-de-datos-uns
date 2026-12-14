@@ -22,11 +22,11 @@ export const PARADAS = [
     texto: 'Solo se abre una puerta a la vez: la segunda espera a que se cierre la primera.',
   },
   {
-    titulo: 'Corredor y NOC', camino: [[0, -14], [0, -11.5]], mira: [3, -11.5],
+    titulo: 'Corredor y NOC', camino: [[0, -14], [0, -11.5], [1.4, -11.5], [1.4, -12.65]], mira: [4.6, -12.65],
     texto: 'El NOC opera 24/7 desde el corredor seguro, sin ingresar a la sala de equipos.',
   },
   {
-    titulo: 'Núcleo octogonal', camino: [[0, -4.26], [0, -1.5]], mira: [0, 4],
+    titulo: 'Núcleo octogonal', camino: [[1.4, -11.5], [0, -11.5], [0, -4.26], [0, -1.5]], mira: [0, 4],
     texto: 'Dos Spine y dos firewalls en gabinetes separados, con pasillo caliente confinado.',
   },
   petalo(P1, null, 'Pétalo 1 · Producción', 'Tres nodos HCI, uno por rack, y dos In-Row. Pasillo frío confinado de 1.20 m.'),

@@ -16,7 +16,7 @@ function enPoligono([x, y], p) {
   return dentro;
 }
 
-export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
+export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alCambiarLugar, alClic }) {
   const camara = new THREE.PerspectiveCamera(70, 1, 0.05, 200);
   camara.rotation.order = 'YXZ';
   const fijos = obstaculosFijos();
@@ -24,6 +24,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
   let activo = false, pos = [...PARADAS[0].pos], alturaPiso = 0;
   let rumbo = Math.PI / 2, inclinacion = 0; // rumbo: ángulo en planta desde el Este
   let parada = 0, camino = [], miraFinal = null;
+  let lugar; // id del local que se pisa (null = exterior; undefined = sin anunciar)
 
   // Cielo raso, solo durante el recorrido
   const cielo = new THREE.Group();
@@ -43,7 +44,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
     }),
     ...eq.correderas.map((c) => ({
       hojas: c.hojas.map((h) => ({ malla: h.malla, base: h.malla.position.clone(), desliza: h.desliza })),
-      centro: c.centro, ancho: c.ancho, dir: c.dir, enclavada: false, abertura: 0,
+      centro: c.centro, ancho: c.ancho, dir: c.dir, enclavada: false, abertura: 0, padre: c.padre,
     })),
   ];
 
@@ -59,7 +60,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
     }
   }
 
-  const cerradas = () => puertas.filter((p) => p.abertura < 0.6).map(({ centro: [x, y], dir: [dx, dy], ancho }) => ({
+  const cerradas = () => puertas.filter((p) => p.abertura < 0.6 && p.padre?.visible !== false).map(({ centro: [x, y], dir: [dx, dy], ancho }) => ({
     a: [x - (dx * ancho) / 2, y - (dy * ancho) / 2], b: [x + (dx * ancho) / 2, y + (dy * ancho) / 2], medio: 0.04,
   }));
 
@@ -113,7 +114,11 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
   });
   lienzo.addEventListener('pointerup', (e) => {
     // Un clic sin arrastre captura el mouse; si el navegador lo impide, queda el modo arrastrar.
-    if (activo && e.pointerType === 'mouse' && arrastre?.total < 4 && !document.pointerLockElement) {
+    const esClic = activo && arrastre?.total < 4;
+    const capturado = document.pointerLockElement === lienzo;
+    // con el mouse capturado se elige lo que está al centro de la pantalla
+    const atendido = esClic && alClic?.(capturado ? null : e);
+    if (esClic && !atendido && e.pointerType === 'mouse' && !capturado) {
       try { lienzo.requestPointerLock()?.catch?.(() => {}); } catch { /* sin captura */ }
     }
     arrastre = null;
@@ -193,6 +198,8 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
     camara.position.set(pos[0], alturaPiso + OJOS, -pos[1]);
     camara.rotation.set(inclinacion, rumbo - Math.PI / 2, 0);
     dibujarMapa();
+    const actual = LOCALES.find((l) => enPoligono(pos, l.planta))?.id ?? null;
+    if (actual !== lugar) alCambiarLugar?.((lugar = actual));
     document.body.dataset.pos = `${pos[0].toFixed(2)},${pos[1].toFixed(2)}`;
   }
 
@@ -207,6 +214,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada }) {
     get posicion() { return [...pos]; },
     activar(valor) {
       activo = valor;
+      lugar = undefined;
       cielo.visible = valor;
       teclas.clear();
       if (!valor) {

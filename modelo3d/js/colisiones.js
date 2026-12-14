@@ -1,5 +1,5 @@
 // Colisiones en planta (coordenadas del diseño). Sin Three.js: también lo usa el validador.
-import { LOCALES, PUERTAS, PETALOS, NUCLEO, ALAS, EXTERIOR, MUROS } from './config.js';
+import { LOCALES, PUERTAS, PETALOS, NUCLEO, ALAS, EXTERIOR, MUROS, NOC_MOBILIARIO } from './config.js';
 import { tramosDeMuro } from './muros.js';
 
 export const RADIO = 0.25; // radio del visitante
@@ -12,6 +12,7 @@ export function obstaculosFijos() {
   const equipos = [
     ...PETALOS.flatMap((p) => p.equipos), ...NUCLEO.equipos, ...Object.values(ALAS).flat(),
     EXTERIOR.grupo, EXTERIOR.tomaPortatil,
+    NOC_MOBILIARIO.videowall, ...NOC_MOBILIARIO.puestos,
   ];
   return [
     ...tramosDeMuro(LOCALES, PUERTAS).map(({ a, b }) => ({ a, b, medio: MUROS.espesor / 2 })),
