@@ -33,16 +33,16 @@ function texturaBaldosa() {
   return t;
 }
 
-function prisma(forma, z0, z1, material) {
+export function prisma(forma, z0, z1, material) {
   const geo = new THREE.ExtrudeGeometry(forma, { depth: z1 - z0, bevelEnabled: false });
   const m = new THREE.Mesh(geo, material);
   m.position.z = z0;
   return m;
 }
-const formaDe = (planta) => new THREE.Shape(planta.map(([x, y]) => new THREE.Vector2(x, y)));
+export const formaDe = (planta) => new THREE.Shape(planta.map(([x, y]) => new THREE.Vector2(x, y)));
 
 /** Caja orientada a lo largo del segmento a-b. */
-function barra([ax, ay], [bx, by], espesor, z0, z1, material, extra = 0) {
+export function barra([ax, ay], [bx, by], espesor, z0, z1, material, extra = 0) {
   const largo = Math.hypot(bx - ax, by - ay) + extra;
   const m = new THREE.Mesh(new THREE.BoxGeometry(largo, espesor, z1 - z0), material);
   m.position.set((ax + bx) / 2, (ay + by) / 2, (z0 + z1) / 2);
@@ -60,7 +60,7 @@ function rectRedondeado({ x0, x1, y0, y1, radio: r }) {
   return s;
 }
 
-function rotulo(texto) {
+export function rotulo(texto) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   const fuente = '600 44px system-ui, sans-serif';
@@ -75,8 +75,9 @@ function rotulo(texto) {
   g.fillText(texto, 18, 36);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
-  s.scale.set(c.width / 75, c.height / 75, 1);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false }));
+  const alto = 0.022; // tamaño constante en pantalla
+  s.scale.set((alto * c.width) / c.height, alto, 1);
   s.renderOrder = 10;
   return s;
 }
@@ -113,9 +114,11 @@ export function crearArquitectura() {
   });
 
   // Piso técnico por local
+  const pisos = [];
   const rotulos = new THREE.Group();
   for (const l of LOCALES) {
     const mat = new THREE.MeshStandardMaterial({ color: COLOR_PISO[l.id], map: baldosa, roughness: 0.85 });
+    pisos.push(mat);
     grupo.add(prisma(formaDe(l.planta), 0, ALTURAS.pisoTecnico, mat));
     if (ROTULO[l.id]) {
       const s = rotulo(ROTULO[l.id]);
@@ -147,5 +150,5 @@ export function crearArquitectura() {
     return hoja;
   });
 
-  return { grupo, rotulos, puertas, muros, corte };
+  return { grupo, rotulos, puertas, muros, corte, pisos };
 }

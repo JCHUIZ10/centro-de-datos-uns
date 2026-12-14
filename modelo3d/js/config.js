@@ -195,6 +195,53 @@ export const EXTERIOR = {
   envolvente: { x0: -18, x1: 15, y0: -20, y1: 15, radio: 3 },
 };
 
+// ---------- Canalizaciones (DEC-13) ----------
+export const COTAS_RUTA = { A: 0.12, B: 0.26, grupo: 0.05, isp: 0.05, fibra: ALTURAS.bandejaDatos };
+
+const Y_NUCLEO = APOTEMA - 0.90 - RACK.fondo / 2; // eje de la fila del núcleo
+
+/** Polilíneas de una ruta de energía. m = 1 (ruta A, oeste) o -1 (ruta B, este). */
+function energia(m) {
+  const entrada = [-3.4 * m, 0.5];
+  const yFila = Y_NUCLEO - 0.10 * m;
+  return [
+    [[-9.80 * m, -2.00], [-9.50 * m, 1.70], [-6.00 * m, 2.00], [-APOTEMA * m, 0.5], entrada],
+    [entrada, [-2.2 * m, yFila], [0.60 * m, yFila]],
+    ...PETALOS.flatMap(({ u }) => {
+      const eje = -0.40 * m;
+      const d = -0.12 * m;
+      const llegada = localAGlobal(u, 0.6, eje);
+      return [
+        [entrada, localAGlobal(u, -CONECTOR.largo, eje), llegada],
+        ...[-1.2, 1.2].map((t) => [llegada, localAGlobal(u, 0.6, t + d), localAGlobal(u, 3.0, t + d)]),
+      ];
+    }),
+  ];
+}
+
+export const RUTAS = {
+  A: energia(1),
+  B: energia(-1),
+  grupo: [
+    [[-12.5, -0.6], [-9.8, -0.6], [-9.8, -2.0]],
+    [[-9.8, -0.6], [9.8, -0.6], [9.8, -2.0]],
+  ],
+  fibra: [
+    [[-0.6, Y_NUCLEO], [0.6, Y_NUCLEO]],
+    ...PETALOS.flatMap(({ u }) => {
+      const nodo = localAGlobal(u, 1.0, 0);
+      return [
+        [[0, Y_NUCLEO], [0, 0], localAGlobal(u, -CONECTOR.largo, 0), nodo],
+        ...[-1.2, 1.2].map((t) => [nodo, localAGlobal(u, 1.0, t), localAGlobal(u, 3.0, t)]),
+      ];
+    }),
+  ],
+  isp: [
+    [[0, 12], [0, APOTEMA], [-0.6, Y_NUCLEO]],
+    [[-4, -18], [-2.2, -18.6], [0, -18.6], [0, -APOTEMA], [0, Y_NUCLEO]],
+  ],
+};
+
 // ---------- Colores (DD-01 §6) ----------
 export const COLORES = {
   nucleo: 0x1f3a5f,

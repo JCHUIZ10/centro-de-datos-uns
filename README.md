@@ -22,7 +22,7 @@ Desde la raíz del proyecto (requiere conexión a Internet para cargar Three.js)
 python -m http.server 8123 --bind 127.0.0.1 --directory modelo3d
 ```
 
-Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funciona. Arrastrar gira la vista, la rueda acerca y el botón derecho desplaza.
+Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funciona. Arrastrar gira la vista, la rueda acerca y el botón derecho desplaza. Los códigos de los equipos aparecen al acercarse; «Ver bajo el piso» muestra las rutas eléctricas.
 
 ## Validar la geometría
 

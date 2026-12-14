@@ -1,0 +1,182 @@
+// Equipamiento: racks, In-Row, contenciones, energía, grupo electrógeno y canalizaciones.
+import * as THREE from 'three';
+import {
+  ALTURAS, PETALOS, NUCLEO, ALAS, EXTERIOR, RUTAS, COTAS_RUTA, COLORES, localAGlobal,
+} from './config.js';
+import { prisma, formaDe, barra, rotulo } from './escena.js';
+
+const Z0 = ALTURAS.pisoTecnico;
+
+const mate = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+const velo = (color, opacity) => mate(color, { transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+
+function caja(ancho, fondo, z0, z1, material, x = 0, y = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, fondo, z1 - z0), material);
+  m.position.set(x, y, (z0 + z1) / 2);
+  return m;
+}
+
+/** Textura del frente: rejilla de 42U (rack) o lamas (In-Row). */
+function frontal(tipo) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 420;
+  const g = c.getContext('2d');
+  g.fillStyle = tipo === 'inrow' ? '#7ec8f2' : '#1f2937';
+  g.fillRect(0, 0, 128, 420);
+  g.fillStyle = tipo === 'inrow' ? '#1e5f85' : '#4b5563';
+  for (let y = 8; y < 412; y += tipo === 'inrow' ? 14 : 9.6) g.fillRect(10, y, 108, tipo === 'inrow' ? 6 : 1.5);
+  if (tipo === 'rack') {
+    for (let y = 30; y < 200; y += 38) {
+      g.fillStyle = '#6b7280';
+      g.fillRect(12, y, 104, 18);
+      g.fillStyle = '#34d399';
+      g.fillRect(100, y + 6, 8, 6);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function crearEquipos() {
+  const grupo = new THREE.Group();
+  const codigos = new THREE.Group();
+  const correderas = [];
+  grupo.add(codigos);
+
+  const mat = {
+    rack: mate(0x374151), inrow: mate(COLORES.inrow), frenteRack: mate(0xffffff, { map: frontal('rack') }),
+    frenteInrow: mate(0xffffff, { map: frontal('inrow') }),
+    reserva: velo(COLORES.reserva, 0.28), borde: new THREE.LineBasicMaterial({ color: 0x92600a }),
+    pduA: mate(COLORES.rutaA), pduB: mate(COLORES.rutaB),
+    frio: velo(COLORES.pasilloFrio, 0.35), caliente: velo(COLORES.pasilloCaliente, 0.45),
+    techoFrio: velo(COLORES.pasilloFrio, 0.22), techoCaliente: velo(COLORES.pasilloCaliente, 0.3),
+    vidrio: velo(0xbfe9f5, 0.35), marco: mate(0x94a3b8),
+    ups: mate(0x4b5563), bateria: mate(0x1e3a8a), tablero: mate(0x9ca3af), ats: mate(0xd97706),
+    generador: mate(0xe0a800), oscuro: mate(0x27272a), camara: mate(0x52525b),
+  };
+
+  function etiqueta(texto, x, y, z) {
+    const s = rotulo(texto);
+    s.scale.multiplyScalar(0.75);
+    s.position.set(x, y, z);
+    codigos.add(s);
+  }
+
+  /** Rack o unidad In-Row orientado según la dirección de su frente. */
+  function gabinete(e) {
+    const [fx, fy] = e.frente;
+    const [rx, ry] = [-fy, fx]; // derecha de quien mira el frente
+    const cx = e.planta.reduce((s, p) => s + p[0], 0) / 4;
+    const cy = e.planta.reduce((s, p) => s + p[1], 0) / 4;
+    const medida = (ux, uy) => {
+      const v = e.planta.map((p) => p[0] * ux + p[1] * uy);
+      return Math.max(...v) - Math.min(...v);
+    };
+    const ancho = medida(rx, ry), fondo = medida(fx, fy);
+    const g = new THREE.Group();
+    g.position.set(cx, cy, Z0);
+    g.rotation.z = Math.atan2(ry, rx); // local: +X derecha, -Y frente
+    g.userData = { equipo: e };
+
+    if (e.estado === 'reserva') {
+      const cuerpo = caja(ancho - 0.02, fondo, 0, e.h, mat.reserva);
+      const lineas = new THREE.LineSegments(new THREE.EdgesGeometry(cuerpo.geometry), mat.borde);
+      lineas.position.copy(cuerpo.position);
+      g.add(cuerpo, lineas);
+    } else {
+      g.add(caja(ancho - 0.02, fondo, 0, e.h, e.tipo === 'inrow' ? mat.inrow : mat.rack));
+      const cara = new THREE.Mesh(
+        new THREE.PlaneGeometry(ancho - 0.06, e.h - 0.08),
+        e.tipo === 'inrow' ? mat.frenteInrow : mat.frenteRack,
+      );
+      cara.rotation.x = Math.PI / 2; // plano vertical mirando a -Y
+      cara.position.set(0, -fondo / 2 - 0.004, e.h / 2);
+      g.add(cara);
+      if (e.tipo === 'rack') { // PDU Zero-U A (izquierda) y B (derecha), atrás
+        const x = ancho / 2 - 0.07;
+        g.add(caja(0.05, 0.03, 0.1, e.h - 0.1, mat.pduA, -x, fondo / 2 + 0.015));
+        g.add(caja(0.05, 0.03, 0.1, e.h - 0.1, mat.pduB, x, fondo / 2 + 0.015));
+      }
+    }
+    grupo.add(g);
+    etiqueta(e.id, cx, cy, Z0 + e.h + 0.25);
+  }
+
+  const losa = (planta, z, espesor, material) => grupo.add(prisma(formaDe(planta), z, z + espesor, material));
+
+  /** Puerta corredera de dos hojas en un extremo del confinamiento. */
+  function corredera(a, b) {
+    const medio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    for (const [p, q] of [[a, medio], [medio, b]]) {
+      const hoja = barra(p, q, 0.04, Z0, ALTURAS.techoConfinamiento, mat.vidrio, -0.02);
+      correderas.push(hoja);
+      grupo.add(hoja);
+    }
+    grupo.add(barra(a, b, 0.07, ALTURAS.techoConfinamiento, ALTURAS.techoConfinamiento + 0.08, mat.marco));
+  }
+
+  for (const p of PETALOS) {
+    p.equipos.forEach(gabinete);
+    if (p.estado !== 'activo') continue;
+    losa(p.pasilloFrio, Z0 + 0.002, 0.004, mat.frio);
+    for (const h of p.pasillosCalientes) losa(h, Z0 + 0.002, 0.004, mat.caliente);
+    losa(p.pasilloFrio, ALTURAS.techoConfinamiento, 0.04, mat.techoFrio); // CAC
+    for (const s of [1.2, 3.0]) corredera(localAGlobal(p.u, s, -0.6), localAGlobal(p.u, s, 0.6));
+  }
+
+  NUCLEO.equipos.forEach(gabinete);
+  const hac = NUCLEO.pasilloCaliente;
+  losa(hac, Z0 + 0.002, 0.004, mat.caliente);
+  losa(hac, ALTURAS.techoConfinamiento, 0.04, mat.techoCaliente);
+  corredera(hac[0], hac[3]);
+  corredera(hac[1], hac[2]);
+
+  // Alas técnicas
+  const bbox = (planta) => {
+    const xs = planta.map((p) => p[0]), ys = planta.map((p) => p[1]);
+    return {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      dx: Math.max(...xs) - Math.min(...xs), dy: Math.max(...ys) - Math.min(...ys),
+    };
+  };
+  for (const e of Object.values(ALAS).flat()) {
+    const c = bbox(e.planta);
+    grupo.add(caja(c.dx - 0.02, c.dy, Z0, Z0 + e.h, mat[e.tipo], c.x, c.y));
+    etiqueta(e.id, c.x, c.y, Z0 + e.h + 0.25);
+  }
+
+  // Grupo electrógeno, tanque, toma portátil y cámaras ISP
+  const ge = bbox(EXTERIOR.grupo.planta);
+  grupo.add(caja(ge.dx, ge.dy, 0, 0.2, mat.camara, ge.x, ge.y));
+  grupo.add(caja(1.8, 3.6, 0.2, 2.2, mat.generador, ge.x, ge.y + 0.9));
+  grupo.add(caja(2.2, 1.6, 0.2, 1.3, mat.oscuro, ge.x, ge.y - 2.0));
+  etiqueta('Grupo 150 kVA', ge.x, ge.y, 2.8);
+  const toma = bbox(EXTERIOR.tomaPortatil.planta);
+  grupo.add(caja(toma.dx, toma.dy, 0, 1.2, mat.ats, toma.x, toma.y));
+  etiqueta('Toma portátil', toma.x, toma.y, 1.6);
+  for (const { id, pos: [x, y] } of EXTERIOR.camaras) {
+    grupo.add(caja(0.8, 0.8, 0, 0.15, mat.camara, x, y));
+    etiqueta(`${id} (ISP)`, x, y, 0.8);
+  }
+
+  // Canalizaciones
+  const rutas = {};
+  const estilo = {
+    A: [COLORES.rutaA, 0.09], B: [COLORES.rutaB, 0.09], grupo: [0xea7a0c, 0.12],
+    fibra: [COLORES.fibra, 0.1], isp: [COLORES.fibra, 0.1],
+  };
+  for (const [nombre, lineas] of Object.entries(RUTAS)) {
+    const [color, ancho] = estilo[nombre];
+    const material = mate(color, { emissive: color, emissiveIntensity: 0.25 });
+    const g = rutas[nombre] = new THREE.Group();
+    const z = COTAS_RUTA[nombre];
+    for (const linea of lineas) {
+      linea.slice(1).forEach((b, i) => g.add(barra(linea[i], b, ancho, z, z + 0.06, material, ancho)));
+    }
+    grupo.add(g);
+  }
+
+  return { grupo, codigos, correderas, rutas };
+}

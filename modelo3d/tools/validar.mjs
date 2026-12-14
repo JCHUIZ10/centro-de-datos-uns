@@ -1,6 +1,6 @@
 // Chequeo geométrico de js/config.js. Uso: node modelo3d/tools/validar.mjs
 import {
-  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS,
+  LOCALES, COLINDANTES, PETALOS, PETALO, NUCLEO, ALAS, EXTERIOR, PUERTAS, RUTAS,
 } from '../js/config.js';
 import { tramosDeMuro } from '../js/muros.js';
 
@@ -113,6 +113,18 @@ for (const d of PUERTAS) {
 const muros = tramosDeMuro(LOCALES, PUERTAS);
 for (const d of PUERTAS) {
   exigir(!muros.some(({ a, b }) => distPuntoSegmento(d.pos, [a, b]) < d.ancho / 2 - 0.05), `${d.id}: vano tapiado`);
+}
+
+// 7. Energía 2N: cada rack instalado tiene las dos rutas bajo él y cada ruta nace en su ala
+const cerca = (pt, ruta) => ruta.some((linea) =>
+  linea.slice(1).some((b, i) => distPuntoSegmento(pt, [linea[i], b]) <= 0.35));
+const centro = (p) => [0, 1].map((k) => p.reduce((s, v) => s + v[k], 0) / p.length);
+for (const e of [...PETALOS.flatMap((p) => p.equipos), ...NUCLEO.equipos].filter((e) => e.tipo === 'rack')) {
+  for (const r of ['A', 'B']) exigir(cerca(centro(e.planta), RUTAS[r]), `${e.id}: sin ruta ${r}`);
+}
+for (const [r, ala, otra] of [['A', 'ALA_A', 'ALA_B'], ['B', 'ALA_B', 'ALA_A']]) {
+  exigir(dentro(RUTAS[r][0][0], local(ala).planta), `ruta ${r} no nace en ${ala}`);
+  exigir(!RUTAS[r].flat().some((pt) => dentro(pt, local(otra).planta)), `ruta ${r} entra en ${otra}`);
 }
 
 console.log(`${revisados} comprobaciones, ${errores} errores`);

@@ -2,7 +2,7 @@
 
 **Proyecto:** Análisis y diseño de un Centro de Datos para la Universidad Nacional del Santa (Campus 2, greenfield)
 **Documento:** DD-01 · Base de diseño para el modelo 3D y el recorrido virtual
-**Versión:** 0.3 (0.2 aprobada; DEC-10 a DEC-12 propuestas) · **Fecha:** 2026-12-14
+**Versión:** 0.4 (0.2 aprobada; DEC-10 a DEC-13 propuestas) · **Fecha:** 2026-12-14
 **Estado:** Aprobada como base del modelo 3D; planos pendientes de actualizar
 **Responsable de infraestructura:** Chuiz (Líder de Infraestructura)
 
@@ -251,6 +251,21 @@ Las posiciones son del ala A; el ala B es su espejo respecto del eje norte-sur. 
 
 ---
 
+### 5.10 Trazado de canalizaciones (DEC-13, propuesta)
+
+| Sistema | Recorrido | Cota Z (m) |
+|---|---|---|
+| Energía ruta A | ATS A → UPS A → tablero A → cara oeste del núcleo → filas de racks; en los conectores, a un costado del eje | 0.12 |
+| Energía ruta B | Espejo de la ruta A desde el ala B, al otro costado | 0.26 |
+| Alimentación del grupo | Enterrada: grupo → ATS A y, bajo el ala A y el núcleo, → ATS B | 0.05 |
+| Fibra interna | Bandeja aérea del núcleo al eje de cada conector y sobre las dos filas de cada pétalo | 2.80 |
+| Acometida ISP 1 | CR-1 (norte) → C-01 | 0.05 |
+| Acometida ISP 2 | CR-2 (sur) → bajo la esclusa y el corredor → C-02 | 0.05 |
+
+En el Pétalo 4 las canalizaciones quedan previstas, sin equipos.
+
+---
+
 ## 6. Convenciones del modelo 3D
 
 - **Estilo esquemático:** volúmenes y colores, no fotorrealismo. Los colores siguen la leyenda de los planos.
@@ -302,3 +317,4 @@ Las demás soluciones de la sección 4 quedan como propuesta vigente hasta que e
 | 0.1 | 2026-12-14 | Versión inicial: descripción general, registro de 21 inconsistencias y parámetros geométricos para el modelo 3D | Equipo de infraestructura (con apoyo de Claude) |
 | 0.2 | 2026-12-14 | Aprobadas climatización (INC-05 a 08), generador (INC-20) y medidas (DEC). Correcciones: la esclusa se superponía con el NOC; holgura NOC–Pétalo 4 ampliada de 0.27 a 0.41 m; largo de la fila del núcleo (2.4 m); relación de sobrecapacidad In-Row (4.8 a 5.6) | Equipo de infraestructura (con apoyo de Claude) |
 | 0.3 | 2026-12-14 | Se agregan DEC-10 (equipos de las alas), DEC-11 (envolvente) y DEC-12 (muros y puertas), como propuesta | Equipo de infraestructura (con apoyo de Claude) |
+| 0.4 | 2026-12-14 | Se agrega DEC-13 (trazado de canalizaciones), como propuesta | Equipo de infraestructura (con apoyo de Claude) |

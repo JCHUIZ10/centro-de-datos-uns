@@ -27,7 +27,12 @@
   <button id="iso">Isométrica</button>
   <button id="planta">Planta</button>
   <label>Corte de muros <input id="corte" type="range" min="0.5" max="3.8" step="0.1" value="1.6"></label>
+  <button id="nucleo">Núcleo</button>
+  <button id="p1">Pétalo 1</button>
+  <button id="alas">Energía</button>
   <label><input id="rotulos" type="checkbox" checked> Nombres</label>
+  <label><input id="codigos" type="checkbox" checked> Códigos</label>
+  <label><input id="bajopiso" type="checkbox"> Ver bajo el piso</label>
   <span id="aviso" role="status"></span>
 </div>
 
@@ -35,6 +40,7 @@
   import * as THREE from 'three';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { crearArquitectura } from './js/escena.js';
+  import { crearEquipos } from './js/equipos.js';
 
   const $ = (id) => document.getElementById(id);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -51,6 +57,8 @@
 
   const arq = crearArquitectura();
   escena.add(arq.grupo);
+  const eq = crearEquipos();
+  arq.grupo.add(eq.grupo);
 
   const camara = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
   const orbita = new OrbitControls(camara, renderer.domElement);
@@ -58,8 +66,22 @@
   orbita.minDistance = 4;
   orbita.maxDistance = 140;
 
+  // Vistas cercanas: objetivo (x, z) de Three.js, posición relativa de la cámara
+  const CERCA = {
+    nucleo: [[0, -1.5], [0.5, 9, 9]],
+    p1: [[-7.2, -7.2], [6, 9, 6]],
+    alas: [[-8, 0], [-3, 12, 10]],
+  };
+
   // La huella (≈33 × 35 m) debe caber también en pantallas verticales.
   function encuadrar(vista) {
+    if (CERCA[vista]) {
+      const [[x, z], d] = CERCA[vista];
+      orbita.target.set(x, 1, z);
+      camara.position.set(x + d[0], d[1], z + d[2]);
+      orbita.update();
+      return;
+    }
     const factor = Math.max(1, 1 / camara.aspect);
     orbita.target.set(-1.5, 0, 2.5); // centro de la envolvente
     const dir = vista === 'planta' ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(0.35, 0.8, 0.75).normalize();
@@ -76,13 +98,29 @@
 
   $('iso').onclick = () => encuadrar('iso');
   $('planta').onclick = () => encuadrar('planta');
+  for (const id of Object.keys(CERCA)) $(id).onclick = () => encuadrar(id);
+  const verBajoPiso = () => {
+    for (const m of arq.pisos) {
+      m.transparent = $('bajopiso').checked;
+      m.opacity = m.transparent ? 0.25 : 1;
+      m.depthWrite = !m.transparent;
+      m.needsUpdate = true;
+    }
+  };
+  $('bajopiso').onchange = verBajoPiso;
   const cortar = () => { arq.corte.constant = Number($('corte').value); };
   $('corte').oninput = cortar;
   $('rotulos').onchange = () => { arq.rotulos.visible = $('rotulos').checked; };
   cortar();
-  encuadrar(location.hash === '#planta' ? 'planta' : 'iso');
+  const [vista, opcion] = location.hash.slice(1).split('-');
+  if (opcion === 'piso') { $('bajopiso').checked = true; verBajoPiso(); }
+  encuadrar(vista || 'iso');
 
-  renderer.setAnimationLoop(() => renderer.render(escena, camara));
+  renderer.setAnimationLoop(() => {
+    // Los códigos de equipo solo de cerca, para que no se amontonen.
+    eq.codigos.visible = $('codigos').checked && camara.position.distanceTo(orbita.target) < 30;
+    renderer.render(escena, camara);
+  });
 </script>
 </body>
 </html>
