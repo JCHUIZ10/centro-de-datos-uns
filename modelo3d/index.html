@@ -4,43 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Centro de Datos UNS 3D</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe0ee; font: 14px/1.4 system-ui, sans-serif; }
-  canvas { display: block; touch-action: none; }
-  [hidden] { display: none !important; }
-  .grupo { display: contents; }
-  #mapa { position: fixed; top: 34px; right: 8px; width: min(170px, 34vw); height: auto; background: rgba(255,255,255,.85); border-radius: 8px; }
-  #parada { flex: 1 1 100%; }
-  details { flex: 1 1 100%; }
-  summary { cursor: pointer; min-height: 28px; }
-  details div { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
-  details label { min-height: 30px; }
-  #carga { flex: 1 1 100%; }
-  #ficha { position: fixed; left: 8px; top: 34px; width: min(340px, calc(100vw - 16px)); max-height: 62vh; overflow: auto; box-sizing: border-box;
-           padding: 10px 12px; background: #fff; color: #111827; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.3); z-index: 2; }
-  #ficha h2 { margin: 0 0 6px; font-size: 16px; }
-  #ficha p { margin: 4px 0; }
-  #ficha button { float: right; }
-  .elevacion div { display: flex; align-items: center; box-sizing: border-box; padding: 0 6px; border: 1px solid #94a3b8; margin-top: -1px; font-size: 12px; white-space: pre-wrap; }
-  #cruz button { min-width: 44px; min-height: 44px; user-select: none; touch-action: none; }
-  #panel { position: fixed; left: 8px; bottom: 8px; right: 8px; max-width: 560px; display: flex; flex-wrap: wrap;
-           gap: 8px; align-items: center; padding: 8px 10px; background: rgba(17,24,39,.85); color: #fff; border-radius: 8px; }
-  button { font: inherit; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: #e5e7eb; color: #111827; cursor: pointer; }
-  label { display: flex; align-items: center; gap: 6px; }
-  h1 { position: fixed; left: 8px; top: 8px; right: 8px; margin: 0; font-size: 16px; color: #111827; pointer-events: none; }
-  #aviso { color: #fecaca; }
-  #lugar { position: fixed; left: 8px; top: 8px; max-width: calc(100vw - 200px); padding: 6px 10px; background: rgba(17,24,39,.85); color: #fff; border-radius: 8px; pointer-events: none; }
-  #lugar b { display: block; }
-  #anuncio { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); width: max-content; max-width: 90vw; text-align: center; color: #fff; font-size: 26px; font-weight: 700;
-             text-shadow: 0 2px 10px #000, 0 0 3px #000; pointer-events: none; opacity: 0; }
-  #anuncio small { display: block; font-size: 15px; color: #fde68a; }
-  #anuncio.ver { animation: anuncio 2.8s ease forwards; }
-  @keyframes anuncio { 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
-  #ayudas { position: fixed; left: 8px; top: 62px; width: min(250px, calc(100vw - 200px)); min-width: 160px; max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
-  #ayudas div { position: relative; flex: none; padding: 6px 34px 6px 10px; background: rgba(255,255,255,.95); color: #111827; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,.25); font-size: 13px; }
-  #ayudas b { display: block; }
-  #ayudas button { position: absolute; top: 3px; right: 3px; min-height: 28px; width: 28px; padding: 0; }
-</style>
+<link rel="stylesheet" href="css/interfaz.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -55,21 +19,27 @@
 <div id="ayudas" hidden></div>
 <canvas id="mapa" width="340" height="340" hidden aria-label="Mapa con tu posición"></canvas>
 <aside id="ficha" hidden aria-label="Ficha del equipo"></aside>
-<div id="panel">
-  <button id="andar">Recorrer</button>
-  <div id="paseo" class="grupo" hidden>
+<div id="flotantes" hidden>
+  <button id="ayuda" aria-label="Ayuda">?</button>
+  <button id="ver-capas" aria-label="Capas" aria-expanded="false">≡</button>
+  <button id="salir" aria-label="Salir a la vista aérea">✕</button>
+</div>
+<div id="joystick" hidden aria-label="Joystick para caminar"><div></div></div>
+<section id="guia" hidden aria-label="Visita guiada">
+  <p id="parada" role="status"></p>
+  <div id="avance"><div></div></div>
+  <div id="mandos">
     <button id="anterior">Anterior</button>
+    <button id="pausa">Pausa</button>
     <button id="siguiente">Siguiente</button>
-    <span id="cruz">
-      <button data-tecla="ArrowLeft" aria-label="Izquierda">◀</button>
-      <button data-tecla="ArrowUp" aria-label="Avanzar">▲</button>
-      <button data-tecla="ArrowDown" aria-label="Retroceder">▼</button>
-      <button data-tecla="ArrowRight" aria-label="Derecha">▶</button>
-    </span>
-    <span id="parada" role="status"></span>
-    <button id="ayuda">Ayuda</button>
+    <button id="explorar">Explorar desde aquí</button>
   </div>
-  <div id="aereo" class="grupo">
+</section>
+<div id="panel">
+  <button id="ver-aerea" aria-pressed="true">Vista aérea</button>
+  <button id="ver-guiada">Visita guiada</button>
+  <button id="ver-libre">Recorrido libre</button>
+  <div id="aereo">
   <button id="iso">Isométrica</button>
   <button id="planta">Planta</button>
   <label>Corte de muros <input id="corte" type="range" min="0.5" max="3.8" step="0.1" value="1.6"></label>
@@ -79,7 +49,7 @@
   <label><input id="rotulos" type="checkbox" checked> Nombres</label>
   <label><input id="codigos" type="checkbox" checked> Códigos</label>
   </div>
-  <details>
+  <details id="capas">
     <summary>Capas · haz clic en un rack para ver su ficha</summary>
     <div>
       <label><input id="aire" type="checkbox"> Flujo de aire</label>
@@ -92,7 +62,11 @@
       <span id="carga" role="status"></span>
     </div>
   </details>
-  <span id="aviso" role="status"></span>
+</div>
+<div id="inicio" hidden>
+  <h2 id="inicio-titulo"></h2>
+  <p id="inicio-texto"></p>
+  <button id="entrar">Pulsa para entrar</button>
 </div>
 
 <script type="module">
@@ -101,8 +75,8 @@
   import { crearArquitectura } from './js/escena.js';
   import { crearEquipos } from './js/equipos.js';
   import { crearRecorrido } from './js/recorrido.js';
-  import { PARADAS } from './js/paradas.js';
-  import { LOCALES } from './js/config.js';
+  import { crearAyudas, crearUbicacion, crearGuia } from './js/interfaz.js';
+  import { crearJoystick } from './js/joystick.js';
   import { crearCapas } from './js/capas.js';
 
   const $ = (id) => document.getElementById(id);
@@ -151,59 +125,19 @@
     camara.position.copy(orbita.target).addScaledVector(dir, 56 * factor);
     orbita.update();
   }
-  const paseo = crearRecorrido({
-    arq, eq, lienzo: renderer.domElement, minimapa: $('mapa'), alClic: (e) => elegir(e), alCambiarLugar: (id) => anunciar(id),
-    alCambiarParada: (i, p) => {
-      const n = document.createElement('b');
-      n.textContent = `${i + 1}/${PARADAS.length} · ${p.titulo}. `;
-      $('parada').replaceChildren(n, p.texto);
-    },
-  });
-  // Instrucciones: bloques flotantes que se cierran uno a uno
   const tactil = matchMedia('(pointer: coarse)').matches;
-  const AYUDAS = [
-    ['Caminar', tactil ? 'Mantén pulsadas las flechas del panel.' : 'WASD o flechas. Shift para ir rápido.'],
-    ['Mirar', tactil ? 'Arrastra el dedo sobre la pantalla.' : 'Arrastra, o haz clic para capturar el mouse (Esc lo libera).'],
-    ['Equipos', `${tactil ? 'Toca' : 'Haz clic en'} un rack para ver su ficha.`],
-    ['Reto', 'Descubre todos los ambientes. Las puertas se abren al acercarte.'],
-  ];
-  function mostrarAyudas() {
-    $('ayudas').replaceChildren(...AYUDAS.map(([titulo, texto]) => {
-      const bloque = document.createElement('div');
-      const t = document.createElement('b');
-      t.textContent = titulo;
-      const cerrar = document.createElement('button');
-      cerrar.textContent = '✕';
-      cerrar.setAttribute('aria-label', `Cerrar ayuda: ${titulo}`);
-      cerrar.onclick = () => bloque.remove();
-      bloque.append(t, texto, cerrar);
-      return bloque;
-    }));
-    $('ayudas').hidden = false;
-  }
-
-  // Ubicación y minijuego: descubrir los ambientes (conectores y exterior no cuentan)
-  const AMBIENTES = LOCALES.filter((l) => !/^C\d/.test(l.id));
-  const descubiertos = new Set();
-  function anunciar(id) {
-    const local = LOCALES.find((l) => l.id === id);
-    const nombre = local ? local.nombre : 'Exterior · Campus 2';
-    const nuevo = AMBIENTES.includes(local) && !descubiertos.has(id);
-    if (nuevo) descubiertos.add(id);
-    const total = `${descubiertos.size}/${AMBIENTES.length}`;
-    const b = document.createElement('b');
-    b.textContent = `📍 ${nombre}`;
-    $('lugar').replaceChildren(b, `Descubiertos ${total}`);
-    const aviso = document.createElement('small');
-    aviso.textContent = !nuevo ? '' : descubiertos.size === AMBIENTES.length ? '¡Recorriste todo el centro de datos!' : `¡Nuevo lugar! ${total}`;
-    $('anuncio').replaceChildren(nombre, aviso);
-    $('anuncio').classList.remove('ver');
-    void $('anuncio').offsetWidth; // reinicia la animación
-    $('anuncio').classList.add('ver');
-  }
+  const paseo = crearRecorrido({
+    arq, eq, lienzo: renderer.domElement, minimapa: $('mapa'), alClic: (e) => elegir(e),
+    alCambiarLugar: (id) => anunciar(id, modoActual === 'libre'),
+    alCambiarParada: (i, p) => guia.parada(i, p),
+  });
+  const guia = crearGuia({ paseo, texto: $('parada'), avance: $('avance').firstElementChild, boton: $('pausa') });
+  const mostrarAyudas = crearAyudas($('ayudas'), tactil);
+  const anunciar = crearUbicacion($('lugar'), $('anuncio'));
+  crearJoystick($('joystick'), (avance, lateral) => paseo.empujar(avance, lateral));
 
   const capas = crearCapas({ arq, eq, ficha: $('ficha') });
-  let andando = false;
+  let andando = false, modoActual = 'aerea';
   // Los nombres se ocultan al recorrer y cuando la capa de seguridad muestra los suyos.
   function nombres(dentro = andando) { arq.rotulos.visible = !dentro && $('rotulos').checked && !$('seguridad').checked; }
 
@@ -226,16 +160,31 @@
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!andando && toque && Math.hypot(e.clientX - toque[0], e.clientY - toque[1]) < 5) elegir(e);
   });
-  function modo(valor, parada = 0) {
+  const panelCapas = $('capas');
+  function verCapas(valor) {
+    panelCapas.hidden = !valor;
+    $('ver-capas').setAttribute('aria-expanded', String(valor));
+    if (valor) { capas.cerrar(); $('ayudas').hidden = true; }
+  }
+  // Modos: 'aerea', 'guiada' (la cámara va sola) y 'libre' (solo movimiento)
+  function modo(nuevo, parada) {
+    const antes = modoActual;
+    modoActual = nuevo;
+    const valor = nuevo !== 'aerea';
     andando = valor;
     capas.cerrar();
-    $('andar').textContent = valor ? 'Vista aérea' : 'Recorrer';
-    $('paseo').hidden = $('mapa').hidden = !valor;
-    $('aereo').hidden = valor;
+    $('panel').hidden = valor;
+    $('mapa').hidden = $('flotantes').hidden = $('lugar').hidden = !valor;
+    $('guia').hidden = nuevo !== 'guiada';
+    $('ayuda').hidden = nuevo !== 'libre';
+    $('joystick').hidden = !(nuevo === 'libre' && tactil);
+    $('ayudas').hidden = true;
+    $('inicio').hidden = true;
     document.querySelector('h1').hidden = valor;
-    $('lugar').hidden = !valor;
     $('anuncio').className = '';
-    if (valor) mostrarAyudas(); else $('ayudas').hidden = true;
+    // las capas van en el panel desde el aire y flotan en primera persona
+    if (valor) { document.body.append(panelCapas); panelCapas.open = true; verCapas(false); }
+    else { $('panel').insertBefore(panelCapas, $('aviso')); panelCapas.open = false; verCapas(true); }
     orbita.enabled = !valor;
     nombres(valor);
     capas.profundidad(valor);
@@ -243,17 +192,44 @@
     eq.codigos.traverse((o) => { if (o.isSprite) { o.material.depthTest = valor; o.visible = true; o.userData.escala ??= o.scale.clone(); o.scale.copy(o.userData.escala).multiplyScalar(valor ? 1.8 : 1); } });
     arq.corte.constant = valor ? 10 : Number($('corte').value);
     paseo.activar(valor);
-    if (valor) paseo.irA(parada, false);
+    paseo.guiar(nuevo === 'guiada');
+    guia.detener();
+    // la visita se sitúa en una parada; el recorrido libre conserva la posición
+    if (valor && (nuevo === 'guiada' || parada !== undefined)) paseo.irA(parada ?? paseo.parada, false);
+    if (valor && antes === 'aerea') pantallaInicio(nuevo);
+    else if (nuevo === 'guiada') guia.reproducir();
   }
-  $('andar').onclick = () => { modo(!andando); $('andar').blur(); };
-  $('siguiente').onclick = (e) => { paseo.siguiente(); e.target.blur(); };
-  $('anterior').onclick = (e) => { paseo.anterior(); e.target.blur(); };
-  $('ayuda').onclick = (e) => { mostrarAyudas(); e.target.blur(); };
-  for (const b of document.querySelectorAll('[data-tecla]')) {
-    const soltar = () => paseo.pulsar(b.dataset.tecla, false);
-    b.onpointerdown = () => paseo.pulsar(b.dataset.tecla, true);
-    b.onpointerup = b.onpointerleave = b.onpointercancel = soltar;
+  function pantallaInicio(destino) {
+    const guiada = destino === 'guiada';
+    $('inicio-titulo').textContent = guiada ? 'Visita guiada' : 'Recorrido libre';
+    $('inicio-texto').textContent = guiada
+      ? 'La cámara recorre el centro de datos y explica cada parada.'
+      : 'Camina a tu ritmo y descubre todos los ambientes.';
+    $('inicio').hidden = false;
+    $('entrar').focus();
   }
+  $('entrar').onclick = () => {
+    $('inicio').hidden = true;
+    $('entrar').blur();
+    if (modoActual === 'guiada') { guia.reproducir(); return; }
+    mostrarAyudas();
+    if (!tactil) paseo.capturar();
+  };
+  const alPulsar = (id, accion) => { $(id).onclick = () => { $(id).blur(); accion(); }; };
+  alPulsar('ver-aerea', () => modo('aerea'));
+  alPulsar('ver-guiada', () => modo('guiada'));
+  alPulsar('ver-libre', () => modo('libre'));
+  alPulsar('salir', () => modo('aerea'));
+  alPulsar('explorar', () => { modo('libre'); mostrarAyudas(); });
+  alPulsar('siguiente', () => guia.siguiente());
+  alPulsar('anterior', () => guia.anterior());
+  alPulsar('pausa', () => guia.alternar());
+  alPulsar('ayuda', mostrarAyudas);
+  alPulsar('ver-capas', () => verCapas(panelCapas.hidden));
+  // un toque fuera cierra el panel flotante de capas
+  addEventListener('pointerdown', (e) => {
+    if (andando && !panelCapas.hidden && !panelCapas.contains(e.target) && e.target !== $('ver-capas')) verCapas(false);
+  });
 
   function ajustar() {
     camara.aspect = innerWidth / innerHeight;
@@ -299,8 +275,10 @@
   cortar();
   const [vista, opcion] = location.hash.slice(1).split('-');
   if (opcion === 'piso') { $('bajopiso').checked = true; verBajoPiso(); }
-  encuadrar(vista === 'andar' ? 'iso' : vista || 'iso');
-  if (vista === 'andar') modo(true, Number(opcion) || 0);
+  // #guiada-N y #libre-N abren en la parada N (desde 0); #andar-N es el enlace antiguo del recorrido libre
+  const enPrimeraPersona = { guiada: 'guiada', libre: 'libre', andar: 'libre' }[vista];
+  encuadrar(enPrimeraPersona ? 'iso' : vista || 'iso');
+  if (enPrimeraPersona) modo(enPrimeraPersona, Number(opcion) || 0);
 
   const reloj = new THREE.Clock();
   const tmp = new THREE.Vector3();
@@ -308,6 +286,7 @@
   renderer.setAnimationLoop(() => {
     const dt = Math.min(reloj.getDelta(), 0.05);
     paseo.paso(dt);
+    if ($('inicio').hidden) guia.paso(dt, !$('ficha').hidden); // con una ficha abierta, la visita espera
     capas.paso((tiempo += dt));
     if (andando) { // solo los códigos cercanos
       eq.codigos.visible = true;

@@ -24,11 +24,15 @@ python -m http.server 8123 --bind 127.0.0.1 --directory modelo3d
 
 Luego abrir <http://localhost:8123>. Abrir `index.html` con doble clic no funciona. Arrastrar gira la vista, la rueda acerca y el botón derecho desplaza. Los códigos de los equipos aparecen al acercarse; «Ver bajo el piso» muestra las rutas eléctricas.
 
-## Recorrido en primera persona
+## Modos
 
-Botón **Recorrer**. Se camina con WASD o las flechas (Shift para ir rápido) y se mira arrastrando; un clic captura el mouse y Esc lo libera. **Siguiente** y **Anterior** llevan por las paradas guiadas.
+| Modo | Qué hace | Enlace directo |
+|---|---|---|
+| **Vista aérea** | Planta completa, vistas, corte de muros y capas | `index.html` |
+| **Visita guiada** | La cámara recorre 10 paradas y explica cada una. **Pausa**, **Anterior**, **Siguiente** y **Explorar desde aquí** | `#guiada-0` |
+| **Recorrido libre** | WASD o flechas (Shift para ir rápido); se mira arrastrando, y un clic captura el mouse (Esc lo libera). En táctil, joystick | `#libre` |
 
-Al empezar salen bloques de ayuda que se cierran uno a uno (**Ayuda** los vuelve a mostrar). Cada ambiente se anuncia al entrar y un contador lleva los lugares descubiertos.
+En el recorrido libre, los botones **?** (ayuda), **≡** (capas) y **✕** (salir) flotan bajo el minimapa. Cada ambiente se anuncia al entrar y un contador lleva los lugares descubiertos.
 
 ## Capas y fichas
 

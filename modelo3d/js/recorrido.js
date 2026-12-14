@@ -21,6 +21,8 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
   camara.rotation.order = 'YXZ';
   const fijos = obstaculosFijos();
   const teclas = new Set();
+  let eje = [0, 0]; // joystick: [avance, lateral], de -1 a 1
+  let guiado = false, pausado = false; // visita guiada: la cámara va sola
   let activo = false, pos = [...PARADAS[0].pos], alturaPiso = 0;
   let rumbo = Math.PI / 2, inclinacion = 0; // rumbo: ángulo en planta desde el Este
   let parada = 0, camino = [], miraFinal = null;
@@ -71,6 +73,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
     parada = (i + PARADAS.length) % PARADAS.length;
     const destino = PARADAS[parada];
     camino = [];
+    miraFinal = null;
     if (caminar && destino.camino) {
       camino = [...destino.camino];
       miraFinal = destino.mira;
@@ -89,13 +92,16 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
     KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1],
   };
   addEventListener('keydown', (e) => {
-    if (!activo) return;
+    if (!activo || guiado) return;
     if (DIRECCIONES[e.code]) { e.preventDefault(); teclas.add(e.code); }
     if (e.code.startsWith('Shift')) teclas.add('Shift');
   });
   addEventListener('keyup', (e) => teclas.delete(e.code.startsWith('Shift') ? 'Shift' : e.code));
   addEventListener('blur', () => teclas.clear());
 
+  function capturar() {
+    try { lienzo.requestPointerLock()?.catch?.(() => {}); } catch { /* sin captura */ }
+  }
   const girar = (dx, dy, k) => {
     rumbo -= dx * k;
     inclinacion = THREE.MathUtils.clamp(inclinacion - dy * k, -1.3, 1.3);
@@ -107,7 +113,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
     lienzo.setPointerCapture?.(e.pointerId);
   });
   lienzo.addEventListener('pointermove', (e) => {
-    if (!activo || document.pointerLockElement === lienzo || arrastre?.id !== e.pointerId) return;
+    if (!activo || guiado || document.pointerLockElement === lienzo || arrastre?.id !== e.pointerId) return;
     const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
     Object.assign(arrastre, { x: e.clientX, y: e.clientY, total: arrastre.total + Math.abs(dx) + Math.abs(dy) });
     girar(-dx, -dy, 0.004); // arrastrar mueve la escena
@@ -118,13 +124,13 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
     const capturado = document.pointerLockElement === lienzo;
     // con el mouse capturado se elige lo que está al centro de la pantalla
     const atendido = esClic && alClic?.(capturado ? null : e);
-    if (esClic && !atendido && e.pointerType === 'mouse' && !capturado) {
-      try { lienzo.requestPointerLock()?.catch?.(() => {}); } catch { /* sin captura */ }
+    if (!guiado && esClic && !atendido && e.pointerType === 'mouse' && !capturado) {
+      capturar();
     }
     arrastre = null;
   });
   addEventListener('mousemove', (e) => {
-    if (activo && document.pointerLockElement === lienzo) girar(e.movementX, e.movementY, 0.0022);
+    if (activo && !guiado && document.pointerLockElement === lienzo) girar(e.movementX, e.movementY, 0.0022);
   });
 
   // ---------- Minimapa ----------
@@ -157,13 +163,17 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
 
   function paso(dt) {
     if (!activo) return;
-    let avance = 0, lateral = 0;
+    let [avance, lateral] = eje;
     for (const t of teclas) {
       if (DIRECCIONES[t]) { avance += DIRECCIONES[t][0]; lateral += DIRECCIONES[t][1]; }
     }
-    if (avance || lateral) {
+    const empuje = Math.hypot(avance, lateral);
+    if (guiado && pausado) {
+      // en pausa: las puertas siguen, la cámara no
+    } else if (empuje) {
       camino = []; // el usuario toma el control
-      const v = ((teclas.has('Shift') ? 4.5 : 2.4) * dt) / Math.hypot(avance, lateral);
+      miraFinal = null;
+      const v = ((teclas.has('Shift') ? 4.5 : 2.4) * dt * Math.min(1, empuje)) / empuje;
       const c = Math.cos(rumbo), s = Math.sin(rumbo);
       pos = mover(pos, [(c * avance + s * lateral) * v, (s * avance - c * lateral) * v], [...fijos, ...cerradas()]);
     } else if (camino.length) {
@@ -191,7 +201,7 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
       rumbo += delta * Math.min(1, dt * 4);
       if (Math.abs(delta) < 0.02) miraFinal = null;
     }
-    if (arrastre || document.pointerLockElement) miraFinal = null;
+    if (!guiado && (arrastre || document.pointerLockElement)) miraFinal = null;
 
     actualizarPuertas(dt);
     alturaPiso += (pisoEn(pos) - alturaPiso) * Math.min(1, dt * 8);
@@ -207,16 +217,34 @@ export function crearRecorrido({ arq, eq, lienzo, minimapa, alCambiarParada, alC
     camara,
     paso,
     irA,
-    siguiente: () => irA(parada + 1, true),
+    siguiente() {
+      // el camino parte del final de la parada actual: si va a medias, primero se completa
+      if (camino.length) irA(parada, false);
+      irA(parada + 1, true);
+    },
     anterior: () => irA(parada - 1, false),
-    /** Teclas de los botones táctiles. */
-    pulsar: (codigo, sostenido) => teclas[sostenido ? 'add' : 'delete'](codigo),
+    capturar,
+    /** Joystick táctil. */
+    empujar(avance, lateral) { eje = [avance, lateral]; },
+    guiar(valor) {
+      guiado = valor;
+      pausado = false;
+      camino = [];
+      miraFinal = null;
+      teclas.clear();
+      eje = [0, 0];
+      if (valor) document.exitPointerLock?.();
+    },
+    pausar(valor) { pausado = valor; },
+    get parada() { return parada; },
+    get llegado() { return !camino.length && !miraFinal; },
     get posicion() { return [...pos]; },
     activar(valor) {
       activo = valor;
       lugar = undefined;
       cielo.visible = valor;
       teclas.clear();
+      eje = [0, 0];
       if (!valor) {
         document.exitPointerLock?.();
         camino = [];
