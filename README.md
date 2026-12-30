@@ -14,12 +14,6 @@ Modelo 3D esquemático del Centro de Datos propuesto para la Universidad Naciona
 | `capturas/` | Vistas del modelo para el informe |
 | `.github/workflows/pages.yml` | Publicación en GitHub Pages |
 
-La documentación del curso (documento de diseño DD-01, informe, planos y hojas de cálculo) se gestiona fuera del repositorio.
-
-## Regla de trazabilidad
-
-Los cambios van en este orden: planos o decisión del equipo → DD-01 → `modelo3d/js/config.js` → escena. Cada valor de `config.js` indica su origen: `[Plano]`, `INC-xx` (inconsistencia resuelta) o `DEC-xx` (decisión de diseño).
-
 ## Abrir el modelo
 
 Desde la raíz del proyecto (requiere conexión a Internet para cargar Three.js):
