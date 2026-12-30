@@ -1,4 +1,4 @@
-// Configuración del modelo 3D. Refleja design/DD-01 v0.3: cambiar primero el documento.
+// Configuración del modelo 3D. Refleja el documento de diseño DD-01: cambiar primero el documento.
 // Coordenadas del diseño: X = Este, Y = Norte, Z = arriba. Metros. Origen: centro del núcleo, sobre la losa.
 
 const DIAG = Math.SQRT1_2;
