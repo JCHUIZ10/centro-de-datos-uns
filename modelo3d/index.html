@@ -63,6 +63,7 @@
       <label><input id="rutaB" type="checkbox"> Ruta B</label>
       <label><input id="fibra" type="checkbox" checked> Fibra</label>
       <label><input id="seguridad" type="checkbox"> Seguridad e incendio</label>
+      <label><input id="evacuacion" type="checkbox"> Rutas de evacuación</label>
       <label><input id="bajopiso" type="checkbox"> Ver bajo el piso</label>
       <label><input id="anio5" type="checkbox"> Año 5 (expansión)</label>
       <label><input id="calidad" type="checkbox"> Calidad baja</label>
@@ -371,6 +372,7 @@
   };
   $('bajopiso').onchange = verBajoPiso;
   $('aire').onchange = () => capas.aire($('aire').checked);
+  $('evacuacion').onchange = () => capas.evacuacion($('evacuacion').checked);
   $('seguridad').onchange = () => { capas.seguridad($('seguridad').checked); nombres(); };
   for (const [id, ruta] of [['rutaA', 'A'], ['rutaB', 'B'], ['fibra', 'fibra']]) {
     $(id).onchange = () => {

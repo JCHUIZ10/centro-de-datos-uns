@@ -260,6 +260,24 @@ export const RUTAS = {
   ],
 };
 
+// ---------- Evacuación (DEC-18) ----------
+const TRONCAL = [[0, 0], [0, -APOTEMA], [0, -14], [-0.45, -18], [-0.45, -19.2]];
+export const EVACUACION = {
+  cota: 0.45,
+  rutas: [
+    ...PETALOS.map(({ u }) => [localAGlobal(u, 7.8, 0), localAGlobal(u, 0, 0), localAGlobal(u, -CONECTOR.largo, 0), [0, 0]]),
+    TRONCAL,
+    [[2.0, -11.5], [0, -11.5]],               // NOC -> corredor
+    [[-7.46, 0], [-7.46, -4.5]],              // alas: salida directa al exterior
+    [[7.46, 0], [7.46, -4.5]],
+  ],
+  salidas: [
+    { pos: [-0.45, -18], nombre: 'SALIDA' },
+    { pos: [-7.46, -2.5], nombre: 'SALIDA ala A' },
+    { pos: [7.46, -2.5], nombre: 'SALIDA ala B' },
+  ],
+};
+
 // ---------- Colores (DD-01 §6) ----------
 export const COLORES = {
   nucleo: 0x1f3a5f,

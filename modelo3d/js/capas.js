@@ -1,6 +1,6 @@
 // Capas: flujo de aire, seguridad e incendio, año 0 / año 5 y ficha de cada equipo.
 import * as THREE from 'three';
-import { ALTURAS, LOCALES, PUERTAS, PETALOS, NUCLEO, EXTERIOR, CARGAS, localAGlobal } from './config.js';
+import { ALTURAS, LOCALES, PUERTAS, PETALOS, NUCLEO, EXTERIOR, CARGAS, EVACUACION, localAGlobal } from './config.js';
 import { ELEVACIONES } from './elevaciones.js';
 import { prisma, formaDe, barra, rotulo } from './escena.js';
 
@@ -119,6 +119,38 @@ function crearSeguridad() {
   return g;
 }
 
+// ---------- Evacuación (DEC-18) ----------
+function crearEvacuacion() {
+  const g = new THREE.Group();
+  const verde = new THREE.MeshBasicMaterial({ color: 0x15803d });
+  const blanco = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cono = new THREE.ConeGeometry(0.16, 0.42, 3);
+  const eje = new THREE.Vector3(0, 1, 0);
+  const z = EVACUACION.cota;
+  for (const ruta of EVACUACION.rutas) {
+    for (let i = 0; i < ruta.length - 1; i++) {
+      const [a, b] = [ruta[i], ruta[i + 1]];
+      g.add(barra(a, b, 0.34, z, z + 0.02, verde, 0.17));
+      const largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], 0).normalize();
+      for (let d = 0.6; d < largo; d += 1.4) {
+        const flecha = new THREE.Mesh(cono, blanco);
+        flecha.scale.z = 0.12;
+        flecha.position.set(a[0] + dir.x * d, a[1] + dir.y * d, z + 0.04);
+        flecha.quaternion.setFromUnitVectors(eje, dir);
+        g.add(flecha);
+      }
+    }
+  }
+  for (const { pos, nombre } of EVACUACION.salidas) {
+    const s = rotulo(nombre);
+    s.scale.multiplyScalar(0.8);
+    s.position.set(pos[0], pos[1], ALTURAS.pisoTecnico + ALTURAS.puerta + 0.5);
+    g.add(s);
+  }
+  return g;
+}
+
 // ---------- Ficha de equipo ----------
 const COLOR_TIPO = {
   computo: '#bfdbfe', red: '#ddd6fe', patch: '#e5e7eb', seguridad: '#fecaca', respaldo: '#fef08a', reserva: '#ffffff',
@@ -187,7 +219,9 @@ export function crearCapas({ arq, eq, ficha }) {
   flujoP4.malla.visible = false;
   const seguridad = crearSeguridad();
   seguridad.visible = false;
-  arq.grupo.add(aire, seguridad);
+  const evacuacion = crearEvacuacion();
+  evacuacion.visible = false;
+  arq.grupo.add(aire, seguridad, evacuacion);
 
   // La ruta del grupo acompaña a la energía; las acometidas ISP, a la fibra.
   const rutas = { A: false, B: false, fibra: true };
@@ -223,8 +257,9 @@ export function crearCapas({ arq, eq, ficha }) {
     cerrar,
     aire: (v) => { aire.visible = v; },
     seguridad: (v) => { seguridad.visible = v; },
+    evacuacion: (v) => { evacuacion.visible = v; },
     /** Dentro del recorrido los muros deben tapar los rótulos. */
-    profundidad(v) { seguridad.traverse((o) => { if (o.isSprite) o.material.depthTest = v; }); },
+    profundidad(v) { for (const g of [seguridad, evacuacion]) g.traverse((o) => { if (o.isSprite) o.material.depthTest = v; }); },
     ruta(nombre, v) { rutas[nombre] = v; aplicarRutas(); },
     anio(valor) {
       anio = valor;
