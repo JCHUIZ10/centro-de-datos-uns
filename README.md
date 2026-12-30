@@ -2,17 +2,23 @@
 
 Modelo 3D esquemático del Centro de Datos propuesto para la Universidad Nacional del Santa (Campus 2): núcleo octogonal y cuatro pétalos.
 
+**Recorrido en línea:** https://jchuiz10.github.io/centro-de-datos-uns/
+
 ## Estructura
 
 | Ruta | Contenido |
 |---|---|
-| `design/DD-01_Descripcion_General_Diseno.md` | **Fuente de verdad**: descripción del diseño, inconsistencias resueltas y medidas |
-| `modelo3d/` | Código del modelo 3D (en construcción) |
-| `doc/` | Informe, planos y hojas de cálculo del curso. No se versiona |
+| `modelo3d/` | Código del modelo 3D y del recorrido (es lo que se publica) |
+| `modelo3d/js/config.js` | Medidas, locales, equipos y rutas de la escena |
+| `modelo3d/tools/validar.mjs` | Comprobaciones de la geometría |
+| `capturas/` | Vistas del modelo para el informe |
+| `.github/workflows/pages.yml` | Publicación en GitHub Pages |
+
+La documentación del curso (documento de diseño DD-01, informe, planos y hojas de cálculo) se gestiona fuera del repositorio.
 
 ## Regla de trazabilidad
 
-Los cambios van en este orden: planos o decisión del equipo → DD-01 → `modelo3d/js/config.js` → escena. Cada valor de `config.js` indica su origen: `[Plano]`, `INC-xx` o `DEC-xx`.
+Los cambios van en este orden: planos o decisión del equipo → DD-01 → `modelo3d/js/config.js` → escena. Cada valor de `config.js` indica su origen: `[Plano]`, `INC-xx` (inconsistencia resuelta) o `DEC-xx` (decisión de diseño).
 
 ## Abrir el modelo
 
@@ -42,7 +48,7 @@ Al completar las salas o los puntos aparece una felicitación con sonido; al com
 
 ### Acceso a las alas y rutas A/B
 
-Las **alas técnicas** no tienen puerta desde el núcleo (DD-01 §5.5): se entra **por fuera**, por la puerta de su pared sur, rodeando por el oeste (ala A) o por el este (ala B). **Ruta A** (rojo) y **ruta B** (verde) son las dos alimentaciones eléctricas independientes de cada rack (2N).
+Las **alas técnicas** no tienen puerta desde el núcleo: se entra **por fuera**, por la puerta de su pared sur, rodeando por el oeste (ala A) o por el este (ala B). **Ruta A** (rojo) y **ruta B** (verde) son las dos alimentaciones eléctricas independientes de cada rack (2N).
 
 ### Presentación
 
@@ -57,7 +63,7 @@ Las **alas técnicas** no tienen puerta desde el núcleo (DD-01 §5.5): se entra
 
 ## Capas y fichas
 
-En **Capas**: flujo de aire, rutas eléctricas A y B, fibra, seguridad e incendio, y expansión del año 5. Un clic sobre un rack o equipo abre su ficha.
+En **Capas**: flujo de aire, rutas eléctricas A y B, fibra, seguridad e incendio, rutas de evacuación, y expansión del año 5. Un clic sobre un rack o equipo abre su ficha.
 
 ## Validar la geometría
 
@@ -65,13 +71,6 @@ En **Capas**: flujo de aire, rutas eléctricas A y B, fibra, seguridad e incendi
 node modelo3d/tools/validar.mjs
 ```
 
-## Documentos de cierre
-
-- [Cambios pendientes en los planos](design/LC-01_Cambios_a_Planos.md)
-- [Capturas del modelo para el informe](design/capturas/)
-
 ## Publicación
 
 Cada `push` a `main` publica la carpeta `modelo3d` en GitHub Pages (`.github/workflows/pages.yml`), si el validador no da errores.
-
-Dirección: https://jchuiz10.github.io/centro-de-datos-uns/
